@@ -1,7 +1,8 @@
 # Put your audio here
 
-The base game is **silent on purpose**. Sound is
-[challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in.
+The game makes its own music and effects in `src/core/music.ts` and
+`src/core/audio.ts`, and its voice clips live in `public/voice/`. Use this folder if
+you would rather load recorded audio.
 
 Suggested files:
 

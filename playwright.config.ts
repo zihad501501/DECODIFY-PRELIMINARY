@@ -9,7 +9,7 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 45_000,
+  timeout: 90_000,
   fullyParallel: false,
   use: {
     baseURL: 'http://localhost:4317',
@@ -21,5 +21,14 @@ export default defineConfig({
     timeout: 180_000,
     reuseExistingServer: !process.env.CI,
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        browserName: 'chromium',
+        // Set CHROME_PATH to test with an installed browser instead of Playwright's.
+        launchOptions: { executablePath: process.env.CHROME_PATH || undefined },
+      },
+    },
+  ],
 });

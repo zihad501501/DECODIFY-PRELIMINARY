@@ -3,6 +3,9 @@ import level12 from './world1/1-2.json';
 import level13 from './world1/1-3.json';
 import level21 from './world2/2-1.json';
 import level22 from './world2/2-2.json';
+import level31 from './world3/3-1.json';
+import level32 from './world3/3-2.json';
+import level33 from './world3/3-3.json';
 import type { LevelDef } from '@/types';
 
 /**
@@ -19,7 +22,7 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'World 1 · Boot Sector',
+    name: 'World 1: Boot Sector',
     levels: [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,
@@ -28,8 +31,17 @@ export const WORLDS: World[] = [
   },
   {
     id: 2,
-    name: 'World 2 · The Data Grid',
+    name: 'World 2: The Data Grid',
     levels: [level21 as unknown as LevelDef, level22 as unknown as LevelDef],
+  },
+  {
+    id: 3,
+    name: 'World 3: The Foundry',
+    levels: [
+      level31 as unknown as LevelDef,
+      level32 as unknown as LevelDef,
+      level33 as unknown as LevelDef,
+    ],
   },
 ];
 

@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
+import { difficulty } from '@/config/difficulty';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { currentHero, HEROES } from '@/config/heroes';
 import { sfx } from '@/core/audio';
 import { bus } from '@/core/EventBus';
-import { TEX } from '@/core/textures';
+import { heroTexture, TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
-import { TouchControls } from '@/ui/TouchControls';
+import { openShutter } from '@/ui/shutter';
+import { isTouchDevice, TouchControls } from '@/ui/TouchControls';
 import { formatTime } from '@/utils/rank';
 
 /**
@@ -19,7 +22,10 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private timerText!: Phaser.GameObjects.Text;
   private dashBadge!: Phaser.GameObjects.Text;
+  private foldBadge!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private speech?: Phaser.GameObjects.Container;
+  private bossBar?: { root: Phaser.GameObjects.Container; pips: Phaser.GameObjects.Rectangle[] };
   private muteBtn!: Phaser.GameObjects.Text;
   private aiBadge!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
@@ -31,7 +37,9 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string }): void {
+  create(data: { levelId?: string; shutter?: boolean }): void {
+    this.speech = undefined;
+    this.bossBar = undefined;
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
@@ -74,17 +82,28 @@ export class HudScene extends Phaser.Scene {
     this.timerText = this.add
       .text(GAME.WIDTH / 2, 36, '0:00.00', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#9fb4cc',
+        fontSize: '13px',
+        color: '#c9d6e4',
       })
       .setOrigin(0.5, 0.5)
       .setDepth(DEPTH.hud);
 
     this.dashBadge = this.add
-      .text(GAME.WIDTH - 208, 26, 'DASH READY', {
+      .text(GAME.WIDTH - 182, 26, 'DASH', {
         fontFamily: GAME.MONO,
-        fontSize: '11px',
+        fontSize: '13px',
         color: '#38e1ff',
+        backgroundColor: '#10243d',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud);
+
+    this.foldBadge = this.add
+      .text(GAME.WIDTH - 248, 26, currentHero().foldName, {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#6e7f99',
         backgroundColor: '#10243d',
         padding: { x: 6, y: 3 },
       })
@@ -122,26 +141,26 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.aiBadge = this.add
-      .text(14, 62, '', {
+      .text(GAME.WIDTH - 14, 62, '', {
         fontFamily: GAME.MONO,
-        fontSize: '10px',
+        fontSize: '12px',
         color: '#7ef2d0',
         backgroundColor: '#070c1acc',
         padding: { x: 6, y: 3 },
       })
-      .setOrigin(0, 0)
+      .setOrigin(1, 0)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 27, '', {
         fontFamily: GAME.FONT,
         fontSize: '15px',
         color: '#ffffff',
         backgroundColor: '#070c1add',
-        padding: { x: 14, y: 8 },
+        padding: { x: 14, y: 6 },
         align: 'center',
-        wordWrap: { width: 640 },
+        wordWrap: { width: 600 },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
@@ -156,8 +175,19 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('player:dashed', ({ ready }) => {
-        this.dashBadge.setText(ready ? 'DASH READY' : 'RECHARGING');
         this.dashBadge.setColor(ready ? '#38e1ff' : '#6e7f99');
+      }),
+      bus.on('player:folded', ({ folded }) => {
+        this.foldBadge.setColor(folded ? '#ffd166' : '#6e7f99');
+      }),
+      bus.on('voice:line', ({ speaker, text, ms }) => this.showSpeech(speaker, text, ms)),
+      bus.on('boss:started', ({ name, hp }) => this.showBossBar(name, hp)),
+      bus.on('boss:hit', ({ hp }) => {
+        this.bossBar?.pips.forEach((pip, i) => pip.setFillStyle(i < hp ? 0xff8a3a : 0x3a2a26));
+      }),
+      bus.on('boss:defeated', () => {
+        const root = this.bossBar?.root;
+        if (root) this.tweens.add({ targets: root, alpha: 0, delay: 1600, duration: 500 });
       }),
       bus.on('ai:status', ({ online, label }) => {
         this.aiBadge.setText(label).setColor(online ? '#7ef2d0' : '#9fb4cc').setAlpha(0.92);
@@ -176,9 +206,11 @@ export class HudScene extends Phaser.Scene {
       this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
     }
 
-    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
+    if (isTouchDevice()) {
       this.touch = new TouchControls(this);
     }
+
+    if (data.shutter) openShutter(this);
 
     this.events.once('shutdown', () => {
       this.unsubscribers.forEach((off) => off());
@@ -197,14 +229,79 @@ export class HudScene extends Phaser.Scene {
     this.coinsText.setText(`${gameState.coins}`);
     this.fragmentsText.setText(`${gameState.fragments}/${gameState.fragmentsTotal}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
-    const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-    this.livesText.setText(filled + empty);
+    this.livesText.setText(`♥ ${gameState.lives}`);
   }
 
   private refreshMute(): void {
     this.muteBtn.setText(sfx.isMuted ? 'M✕' : 'M♪');
     this.muteBtn.setColor(sfx.isMuted ? '#ff8a8a' : '#7ef2d0');
+  }
+
+  /** Portrait and subtitle, tucked under the bar on the left. */
+  private showSpeech(speaker: string, text: string, ms: number): void {
+    this.speech?.destroy();
+    const hero = HEROES.find((h) => h.name === speaker);
+    const label = this.add.text(62, 10, speaker, {
+      fontFamily: GAME.FONT,
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: hero ? hero.paint.shellLight : '#ffb35c',
+    });
+    const line = this.add.text(62, 27, text, {
+      fontFamily: GAME.FONT,
+      fontSize: '14px',
+      color: '#f4f8ff',
+      lineSpacing: 2,
+      wordWrap: { width: 206 },
+    });
+    const height = Math.max(60, 27 + line.height + 10);
+    const box = this.add.rectangle(0, 0, 282, height, 0x0b131c, 0.9).setOrigin(0);
+    box.setStrokeStyle(1, 0x33475a);
+    const face = hero
+      ? this.add.image(32, 30, heroTexture(hero.id), 0).setScale(1.5)
+      : this.add.image(32, 30, TEX.kiln, 0).setScale(0.42);
+    const root = this.add.container(14, 60, [box, face, label, line]).setDepth(DEPTH.hud + 1);
+    root.setAlpha(0);
+    this.speech = root;
+    this.tweens.add({ targets: root, alpha: 1, duration: 120 });
+    this.tweens.add({
+      targets: root,
+      alpha: 0,
+      delay: ms,
+      duration: 260,
+      onComplete: () => {
+        if (this.speech === root) this.speech = undefined;
+        root.destroy();
+      },
+    });
+  }
+
+  private showBossBar(name: string, hp: number): void {
+    const width = 340;
+    const gap = 4;
+    const each = (width - gap * (hp - 1)) / hp;
+    const label = this.add
+      .text(0, 0, name, {
+        fontFamily: GAME.FONT,
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: '#ffb35c',
+        stroke: '#0b131c',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5);
+    const pips = Array.from({ length: hp }, (_, i) =>
+      this.add
+        .rectangle(-width / 2 + i * (each + gap), 14, each, 12, 0xff8a3a)
+        .setOrigin(0, 0)
+        .setStrokeStyle(2, 0x0b131c),
+    );
+    const root = this.add
+      .container(GAME.WIDTH / 2, 74, [label, ...pips])
+      .setDepth(DEPTH.hud)
+      .setAlpha(0);
+    this.tweens.add({ targets: root, alpha: 1, duration: 400 });
+    this.bossBar = { root, pips };
   }
 
   private showToast(text: string): void {

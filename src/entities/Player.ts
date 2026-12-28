@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { difficulty } from '@/config/difficulty';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { sfx } from '@/core/audio';
@@ -12,6 +13,8 @@ export const PLAYER_ANIM = {
   jump: 'player-jump',
   fall: 'player-fall',
   hurt: 'player-hurt',
+  fold: 'player-fold',
+  roll: 'player-roll',
 } as const;
 
 /**
@@ -19,7 +22,7 @@ export const PLAYER_ANIM = {
  * jump buffer, one-way drop-through (`S` / ArrowDown), squash & stretch,
  * stomp bounce, hurt knockback and death animation.
  *
- * Subclassed by `BitPlayer` in `src/content/player.ts` for Double Jump + Data Dash.
+ * Subclassed by `HeroPlayer` in `src/content/player.ts` for air jumps, Data Dash and Fold.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -27,6 +30,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly spec: PlayerSpec;
   dead = false;
   isDashing = false;
+  /** True while rolled up into the folded shape. */
+  folded = false;
 
   protected coyote = 0;
   protected buffer = 0;
@@ -47,7 +52,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setSize(spec.body.width, spec.body.height);
     this.body.setOffset(spec.body.offsetX, spec.body.offsetY);
     this.body.setCollideWorldBounds(false);
+    this.ignoreScaleInPhysics();
     this.play(PLAYER_ANIM.idle);
+  }
+
+  /**
+   * Bug fix (starter): Arcade bodies grow and shrink with their sprite, so the
+   * squash-and-stretch tween used to push the hitbox into whatever wall the
+   * hero was leaning on. The overlap was then resolved vertically at a tile
+   * seam, which killed the jump. Squash is now purely visual.
+   */
+  private ignoreScaleInPhysics(): void {
+    const { body } = this;
+    const update = body.updateBounds.bind(body);
+    body.updateBounds = () => {
+      const { scaleX, scaleY } = this;
+      this.setScale(1);
+      update();
+      this.setScale(scaleX, scaleY);
+    };
   }
 
   /** Facing direction: 1 = right, -1 = left. */
@@ -78,9 +101,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.dropThroughUntil;
   }
 
+  /* Movement numbers, overridable so heroes and the folded shape can differ. */
+  protected topSpeed(): number {
+    return TUNING.maxRun;
+  }
+  protected groundAccel(): number {
+    return TUNING.runAccel;
+  }
+  protected groundDecel(): number {
+    return TUNING.runDecel;
+  }
+  protected jumpSpeed(): number {
+    return TUNING.jumpVelocity;
+  }
+
   /** Optional hook so shattering blocks can extend an active dash. */
   extendDash(_extraMs: number): void {
-    // Implemented in BitPlayer.
+    // Implemented in HeroPlayer.
   }
 
   override update(time: number, delta: number): void {
@@ -103,8 +140,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       else this.buffer = Math.max(0, this.buffer - delta);
 
       const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      const target = dir * TUNING.maxRun;
-      const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
+      const target = dir * this.topSpeed();
+      const accel = onGround ? (dir !== 0 ? this.groundAccel() : this.groundDecel()) : TUNING.airAccel;
       this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
       if (dir !== 0) {
@@ -114,7 +151,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
       if (this.buffer > 0) {
         if (this.coyote > 0) {
-          this.body.setVelocityY(-TUNING.jumpVelocity);
+          this.body.setVelocityY(-this.jumpSpeed());
           this.buffer = 0;
           this.coyote = 0;
           this.jumpCutDone = false;
@@ -132,18 +169,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // --- animation -------------------------------------------------------
-    const vx = Math.abs(this.body.velocity.x);
+    this.animate(onGround);
+
+    // --- invulnerability blink -------------------------------------------
+    this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+  }
+
+  /** Pick the animation for this frame. */
+  protected animate(onGround: boolean): void {
     if (!onGround) {
       this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
-    } else if (vx > 18) {
+    } else if (Math.abs(this.body.velocity.x) > 18) {
       this.play(PLAYER_ANIM.run, true);
     } else {
       this.play(PLAYER_ANIM.idle, true);
     }
-
-    // --- invulnerability blink -------------------------------------------
-    this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
   /** Hook called the frame the player touches ground after being airborne. */
@@ -187,10 +227,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   hurt(fromX: number, time: number): boolean {
     if (this.dead || this.isInvulnerable(time) || this.isDashing) return false;
 
-    this.invulnUntil = time + TUNING.invulnMs;
+    this.invulnUntil = time + TUNING.invulnMs * difficulty().invuln;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
-    this.play(PLAYER_ANIM.hurt, true);
+    if (!this.folded) this.play(PLAYER_ANIM.hurt, true);
     sfx.play('hurt');
 
     this.setTint(0xff8a8a);

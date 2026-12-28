@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { TEX } from '@/core/textures';
 import { seededRandom } from '@/utils/math';
 import type { Theme } from '@/types';
 
@@ -7,14 +8,18 @@ import type { Theme } from '@/types';
  * Multi-layer parallax backdrop.
  *
  * Themes with `backdrop: 'digital'` draw a cybernetic circuit horizon, glowing
- * data towers and drifting pixel stars; organic themes keep the classic hills
- * and add subtle stars on dark skies (`cave`, `dusk`).
+ * data towers and drifting pixel stars; `scrapyard` buries old machines in the
+ * hills; `industrial` fills the horizon with chimneys, cranes and turning cogs.
  */
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
 
   if (theme.backdrop === 'digital') {
     createDigitalBackdrop(scene, theme, widthPx);
+    return;
+  }
+  if (theme.backdrop === 'industrial') {
+    createIndustrialBackdrop(scene, theme, widthPx);
     return;
   }
 
@@ -43,6 +48,17 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
   far.fillStyle(theme.hillFar, 1);
+  // Dead cranes and half-buried cogs from the machines that used to work here.
+  for (let x = 120; x < farWidth; x += 430) drawCrane(far, x, GAME.HEIGHT - 80, 190);
+  for (let x = 330; x < farWidth; x += 520) {
+    scene.add
+      .image(x, GAME.HEIGHT - 118, TEX.cog)
+      .setTint(theme.hillFar)
+      .setScrollFactor(0.25)
+      .setDepth(DEPTH.hills - 0.5)
+      .setScale(1.1)
+      .setAngle(x % 40);
+  }
   for (let x = -80; x < farWidth + 200; x += 180) {
     far.fillEllipse(x, GAME.HEIGHT - 6, 340, 220);
   }
@@ -133,4 +149,95 @@ function createDigitalBackdrop(scene: Phaser.Scene, theme: Theme, widthPx: numbe
     packets.fillStyle(theme.cloud, 0.16 + rand() * 0.22);
     packets.fillRect(px, py, pw, 3);
   }
+}
+
+/** A lattice tower with a long jib. Uses the graphics object's current fill. */
+function drawCrane(g: Phaser.GameObjects.Graphics, x: number, baseY: number, height: number): void {
+  const top = baseY - height;
+  g.fillRect(x, top, 6, height);
+  g.fillRect(x + 20, top, 6, height);
+  for (let y = top; y < baseY - 10; y += 22) {
+    g.fillRect(x, y, 26, 3);
+  }
+  g.fillRect(x - 46, top - 8, 190, 8);
+  g.fillRect(x + 8, top - 34, 8, 30);
+  g.fillTriangle(x + 12, top - 34, x + 140, top - 6, x + 12, top - 30);
+  g.fillRect(x + 118, top, 3, 46);
+  g.fillRect(x + 110, top + 44, 18, 14);
+  g.fillRect(x - 46, top - 4, 26, 22);
+}
+
+function createIndustrialBackdrop(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
+  const rand = seededRandom(909);
+
+  // Heat rising from the floor.
+  const haze = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.hills - 3);
+  for (let i = 0; i < 9; i++) {
+    haze.fillStyle(theme.accent, 0.022);
+    haze.fillRect(0, GAME.HEIGHT - 40 - i * 38, GAME.WIDTH, 40 + i * 38);
+  }
+
+  // Cogs turning slowly behind everything.
+  const cogW = widthPx * 0.12 + GAME.WIDTH;
+  for (let x = 90, i = 0; x < cogW + 200; x += 250, i++) {
+    const cog = scene.add
+      .image(x, 130 + (i % 3) * 78, TEX.cog)
+      .setTint(theme.hillFar)
+      .setAlpha(0.75)
+      .setScale(1.25 + (i % 2) * 0.55)
+      .setScrollFactor(0.12)
+      .setDepth(DEPTH.hills - 2);
+    scene.tweens.add({
+      targets: cog,
+      angle: i % 2 === 0 ? 360 : -360,
+      duration: 26000 + (i % 3) * 9000,
+      repeat: -1,
+    });
+  }
+
+  // Chimney line with lit windows.
+  const farW = widthPx * 0.25 + GAME.WIDTH;
+  const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
+  for (let x = -20; x < farW + 160; x += 104) {
+    const h = 150 + Math.floor(rand() * 150);
+    const w = 30 + Math.floor(rand() * 22);
+    far.fillStyle(theme.hillFar, 1);
+    far.fillRect(x, GAME.HEIGHT - h, w, h);
+    far.fillRect(x - 5, GAME.HEIGHT - h, w + 10, 9);
+    far.fillRect(x - 18, GAME.HEIGHT - 92, w + 62, 92);
+    far.fillStyle(theme.accent, 0.5);
+    for (let wx = x - 8; wx < x + w + 34; wx += 16) {
+      if (rand() > 0.5) far.fillRect(wx, GAME.HEIGHT - 72, 7, 5);
+    }
+    far.fillStyle(theme.accent, 0.35);
+    far.fillRect(x, GAME.HEIGHT - h + 9, w, 2);
+  }
+
+  // Near pipes and cranes.
+  const nearW = widthPx * 0.45 + GAME.WIDTH;
+  const near = scene.add.graphics().setScrollFactor(0.45).setDepth(DEPTH.hills + 1);
+  near.fillStyle(theme.hillNear, 1);
+  near.fillRect(0, GAME.HEIGHT - 62, nearW + 200, 14);
+  near.fillRect(0, GAME.HEIGHT - 38, nearW + 200, 20);
+  for (let x = 60; x < nearW + 200; x += 150) {
+    near.fillRect(x, GAME.HEIGHT - 110 - Math.floor(rand() * 60), 18, 170);
+    near.fillRect(x - 5, GAME.HEIGHT - 70, 28, 30);
+  }
+  for (let x = 260; x < nearW; x += 640) drawCrane(near, x, GAME.HEIGHT - 40, 230);
+
+  // Sparks drifting up through the scene.
+  scene.add
+    .particles(0, 0, TEX.spark, {
+      x: { min: 0, max: GAME.WIDTH },
+      y: GAME.HEIGHT + 6,
+      speedY: { min: -70, max: -26 },
+      speedX: { min: -14, max: 14 },
+      lifespan: 7000,
+      frequency: 190,
+      scale: { min: 0.35, max: 0.9 },
+      alpha: { start: 0.75, end: 0 },
+      tint: [theme.accent, theme.cloud],
+    })
+    .setScrollFactor(0)
+    .setDepth(DEPTH.clouds);
 }

@@ -5,11 +5,15 @@ import '@/content';
 import { GAME } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
+import { CreditsScene } from '@/scenes/CreditsScene';
+import { CrewScene } from '@/scenes/CrewScene';
 import { GameScene } from '@/scenes/GameScene';
 import { HudScene } from '@/scenes/HudScene';
 import { LevelSelectScene } from '@/scenes/LevelSelectScene';
+import { LoadingScene } from '@/scenes/LoadingScene';
 import { PauseScene } from '@/scenes/PauseScene';
 import { ResultScene } from '@/scenes/ResultScene';
+import { StoryScene } from '@/scenes/StoryScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -35,11 +39,15 @@ const config: Phaser.Types.Core.GameConfig = {
     BootScene,
     PreloadScene,
     TitleScene,
+    StoryScene,
+    CrewScene,
     LevelSelectScene,
+    LoadingScene,
     GameScene,
     HudScene,
     PauseScene,
     ResultScene,
+    CreditsScene,
   ],
 };
 

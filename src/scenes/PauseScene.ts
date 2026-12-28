@@ -22,6 +22,10 @@ export class PauseScene extends Phaser.Scene {
     this.actions = [];
     this.selected = 0;
     input.clearTransient();
+    sfx.duck(true);
+    // The HUD would otherwise show through, touch buttons included.
+    this.scene.sleep(SCENES.HUD);
+    this.events.once('shutdown', () => sfx.duck(false));
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.78)
@@ -59,7 +63,7 @@ export class PauseScene extends Phaser.Scene {
     this.select(0);
 
     this.add
-      .text(GAME.WIDTH / 2, 426, '↑ ↓  select     ENTER  confirm     ESC / P  resume     R  restart     M  mute     Q  quit', {
+      .text(GAME.WIDTH / 2, 426, '↑ ↓  select     ENTER  confirm     ESC  resume     R  restart     M  mute     Q  quit', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -91,6 +95,8 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private resume(): void {
+    input.clearTransient();
+    this.scene.wake(SCENES.HUD);
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }

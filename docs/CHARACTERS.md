@@ -1,5 +1,10 @@
 # Draw a character and load it
 
+> **Decodify Preliminary:** the playable heroes are data. Start with `HEROES` in
+> `src/config/heroes.ts` and `drawHeroSheet()` in `src/core/robotArt.ts`. Their sheet has
+> 15 frames: the eight below, then 3 folding and 4 rolling. The guide below still
+> applies if you want to load your own image instead.
+
 There are **two ways** to make a character look like yours. Pick one; you do
 not need both.
 

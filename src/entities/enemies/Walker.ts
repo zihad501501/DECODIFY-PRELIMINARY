@@ -3,8 +3,8 @@ import { Enemy } from '@/entities/Enemy';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * Ground patrol enemy: walks, turns at walls, turns at ledges.
- * Uses `isGroundAt()` so it patrols cleanly across solid, one-way, and
+ * Slagling. Ground patrol enemy: walks, turns at walls, turns at ledges and spikes.
+ * Uses `isSafeFooting()` so it patrols cleanly across solid, one-way, and
  * breakable tiles without spinning in place.
  */
 export class Walker extends Enemy {
@@ -27,11 +27,10 @@ export class Walker extends Enemy {
     const level = (this.scene as GameScene).level;
     if (level && this.body.blocked.down) {
       const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
-      const footY = this.body.bottom + 4;
-      if (!level.isGroundAt(aheadX, footY)) this.dir *= -1;
+      if (!level.isSafeFooting(aheadX, this.body.bottom)) this.dir *= -1;
     }
 
-    this.setVelocityX(this.dir * this.speed);
+    this.setVelocityX(this.dir * this.pace);
     this.setFlipX(this.dir > 0);
   }
 }

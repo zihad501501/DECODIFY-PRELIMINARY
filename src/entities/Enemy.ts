@@ -1,8 +1,15 @@
 import Phaser from 'phaser';
+import { difficulty } from '@/config/difficulty';
 import { DEPTH } from '@/config/game';
 
+/** How the player is attacking when they touch an enemy. */
+export type Attack = 'stomp' | 'dash' | 'ram';
+
+/** `ignored` means the touch should do nothing at all, to either side. */
+export type HitResult = 'killed' | 'blocked' | 'ignored';
+
 /**
- * Base class for anything the player can stomp or dash-slice.
+ * Base class for anything the player can stomp, dash through or ram.
  */
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -24,6 +31,22 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     if (this.alive) this.tick(time, delta);
+  }
+
+  /** Patrol speed after difficulty scaling. */
+  protected get pace(): number {
+    return this.speed * difficulty().enemySpeed;
+  }
+
+  /** Respond to an attack from `fromX`. Armoured enemies override this. */
+  takeHit(_attack: Attack, _fromX: number): HitResult {
+    this.kill();
+    return 'killed';
+  }
+
+  /** False while touching it is harmless (a crate that has not woken up). */
+  get isHarmful(): boolean {
+    return true;
   }
 
   protected abstract tick(time: number, delta: number): void;

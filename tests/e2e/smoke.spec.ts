@@ -26,29 +26,35 @@ async function activeScenes(page: Page): Promise<string[]> {
   });
 }
 
+async function waitForScene(page: Page, key: string): Promise<void> {
+  await expect.poll(() => activeScenes(page), { timeout: 15_000 }).toContain(key);
+  // Let the shutter transition finish so the next key press is not swallowed.
+  await page.waitForTimeout(500);
+}
+
 async function bootToTitle(page: Page): Promise<void> {
   await page.goto('/');
-  await page.waitForFunction(() => {
-    const game = (window as { __DECODIFY__?: { isBooted?: boolean } }).__DECODIFY__;
-    return Boolean(game?.isBooted);
-  });
-  await page.waitForTimeout(700);
-  await expect.poll(() => activeScenes(page)).toContain('Title');
+  await waitForScene(page, 'Title');
+}
+
+/** Title → intro (skipped with ESC) → crew → level select, as a new player would. */
+async function bootToSelect(page: Page): Promise<void> {
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Story');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'Crew');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'LevelSelect');
 }
 
 async function bootToLevel(page: Page): Promise<void> {
-  await bootToTitle(page);
-
+  await bootToSelect(page);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
-  expect(await activeScenes(page)).toContain('LevelSelect');
-
+  await waitForScene(page, 'Loading');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(700);
-
-  const scenes = await activeScenes(page);
-  expect(scenes).toContain('Game');
-  expect(scenes).toContain('Hud');
+  await waitForScene(page, 'Game');
+  expect(await activeScenes(page)).toContain('Hud');
 }
 
 test('boots, starts 1-1, and survives movement input', async ({ page }) => {
@@ -82,6 +88,7 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
     null,
     { timeout: 8000 },
   );
+  await page.waitForTimeout(500);
 
   const result = await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
@@ -98,6 +105,8 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(result.unlocked).toContain('1-2');
   expect(result.best['1-1']).toBeTruthy();
 
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Loading');
   await page.keyboard.press('Enter');
   await page.waitForFunction(
     () => {
@@ -117,22 +126,29 @@ test('judge shortcut U unlocks all levels and G generates playable offline AI se
   page,
 }) => {
   const errors = collectErrors(page);
-  await bootToTitle(page);
-
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
-  expect(await activeScenes(page)).toContain('LevelSelect');
+  await bootToSelect(page);
 
   await page.keyboard.press('KeyU');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900);
 
   const unlocked = await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null');
     return save?.unlocked ?? [];
   });
-  expect(unlocked).toEqual(expect.arrayContaining(['1-1', '1-2', '1-3', '2-1', '2-2']));
+  expect(unlocked).toEqual(expect.arrayContaining([
+      '1-1',
+      '1-2',
+      '1-3',
+      '2-1',
+      '2-2',
+      '3-1',
+      '3-2',
+      '3-3',
+    ]));
 
   await page.keyboard.press('KeyG');
+  await waitForScene(page, 'Loading');
+  await page.keyboard.press('Enter');
   await page.waitForFunction(
     () => {
       const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
@@ -144,5 +160,114 @@ test('judge shortcut U unlocks all levels and G generates playable offline AI se
   );
 
   expect(await activeScenes(page)).toContain('Hud');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('fold, pause, restart, hero and difficulty choices all work', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Story');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'Crew');
+
+  // Second hero, hard difficulty.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'LevelSelect');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Loading');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Game');
+
+  const state = () =>
+    page.evaluate(() => {
+      const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+      const { player } = scene;
+      return { hero: player.hero.id, folded: player.folded, height: player.body.height };
+    });
+  expect(await state()).toEqual({ hero: 'juno', folded: false, height: 24 });
+
+  await page.keyboard.press('KeyC');
+  await expect.poll(state).toEqual({ hero: 'juno', folded: true, height: 18 });
+  await page.keyboard.press('KeyC');
+  await expect.poll(state).toEqual({ hero: 'juno', folded: false, height: 24 });
+
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).not.toContain('Pause');
+  await page.keyboard.press('KeyR');
+  await page.waitForTimeout(500);
+  expect((await state()).hero).toBe('juno');
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('running out of lives reaches the result screen and retry works', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  for (let life = 0; life < 3; life++) {
+    await page.waitForFunction(() => {
+      const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+      return scene.player?.body && !scene.player.dead;
+    });
+    await page.evaluate(() => {
+      const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+      scene.player.body.reset(scene.player.x, scene.level.heightPx + 200);
+    });
+    await page.waitForTimeout(1300);
+  }
+  await waitForScene(page, 'Result');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'Game');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('sound stops and the game pauses while the window is minimised', async ({ page }) => {
+  // Keep a handle on the game's audio context so its state can be read.
+  await page.addInitScript(() => {
+    const Original = window.AudioContext;
+    window.AudioContext = class extends Original {
+      constructor() {
+        super();
+        (window as any).__AUDIO__ = this;
+      }
+    };
+  });
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  const audio = () => page.evaluate(() => (window as any).__AUDIO__?.state as string);
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => (value ? 'hidden' : 'visible'),
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await expect.poll(audio).toBe('running');
+
+  await setHidden(true);
+  await expect.poll(audio).toBe('suspended');
+  // Still silent a moment later: the music timer must not wake it again.
+  await page.waitForTimeout(1500);
+  expect(await audio()).toBe('suspended');
+
+  await setHidden(false);
+  await expect.poll(audio).toBe('running');
+  expect(await activeScenes(page)).toContain('Pause');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Game');
+
+  // Some apps only report a lost focus.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(audio).toBe('suspended');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(audio).toBe('running');
+
   expect(errors, errors.join('\n')).toEqual([]);
 });

@@ -1,9 +1,9 @@
 {
-  "name": "decodify-starter",
+  "name": "decodify-preliminary",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "Decodify: a playable, hackable 2D platformer starter kit for the Decode December Online Preliminary Hackathon.",
+  "description": "Decodify Preliminary: a 2D platformer about small folding robots and a furnace that threw everything away.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "validate": "tsx scripts/validate-levels.ts",
     "check": "tsx scripts/verify-submission.ts",
+    "voices": "python scripts/make-voices.py",
     "format": "prettier --write ."
   },
   "dependencies": {

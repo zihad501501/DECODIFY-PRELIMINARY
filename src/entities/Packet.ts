@@ -1,38 +1,56 @@
 import Phaser from 'phaser';
+import { difficulty } from '@/config/difficulty';
 import { DEPTH } from '@/config/game';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
+export interface PacketOptions {
+  texture?: string;
+  /** Launch velocity, px/s. Defaults to a flat shot in `dir`. */
+  vx?: number;
+  vy?: number;
+  /** Lobbed shots fall. */
+  gravity?: boolean;
+  /** Collision box, centred on the image. */
+  size?: { width: number; height: number };
+  /** Whether a dash can knock it away. */
+  deflectable?: boolean;
+  lifespan?: number;
+}
+
 /**
- * Red firewall packet fired horizontally by a `FirewallSentry`.
- * Hurts BIT on impact, or can be sliced/deflected mid-dash for +25 points.
+ * Anything thrown at the player: turret rivets, KILN's embers and shockwaves.
+ * Costs a life on impact. Most can be knocked away with a dash.
  */
 export class Packet extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
-  private readonly speed = 215;
+  readonly deflectable: boolean;
 
-  constructor(scene: GameScene, x: number, y: number, dir: number) {
-    super(scene, x, y, TEX.packet);
+  constructor(scene: GameScene, x: number, y: number, dir: number, options: PacketOptions = {}) {
+    super(scene, x, y, options.texture ?? TEX.packet);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.enemies + 1);
+    this.deflectable = options.deflectable ?? true;
 
     scene.groups.projectiles.add(this);
-    this.body.setAllowGravity(false);
+    const pace = difficulty().shotSpeed;
+    this.body.setAllowGravity(options.gravity ?? false);
     this.body.setImmovable(true);
-    this.body.setSize(10, 10);
-    this.body.setOffset(1, 1);
-    this.body.setVelocityX(dir * this.speed);
+    this.body.setSize(options.size?.width ?? 10, options.size?.height ?? 10, true);
+    this.body.setVelocity((options.vx ?? dir * 215) * pace, options.vy ?? 0);
+    this.setFlipX(dir < 0);
 
-    scene.time.delayedCall(2800, () => {
+    scene.time.delayedCall(options.lifespan ?? 2800, () => {
       if (this.active) this.destroy();
     });
   }
 
   pop(tint = 0xff5470): void {
     if (!this.active) return;
-    const emitter = this.scene.add.particles(this.x, this.y, TEX.spark, {
+    const { scene, x, y } = this;
+    const emitter = scene.add.particles(x, y, TEX.spark, {
       speed: { min: 40, max: 130 },
       angle: { min: 0, max: 360 },
       lifespan: 220,
@@ -43,7 +61,7 @@ export class Packet extends Phaser.Physics.Arcade.Image {
     });
     emitter.setDepth(DEPTH.effects);
     emitter.explode(6);
-    this.scene.time.delayedCall(260, () => emitter.destroy());
+    scene.time.delayedCall(260, () => emitter.destroy());
     this.destroy();
   }
 }

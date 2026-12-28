@@ -22,18 +22,35 @@ function auditLevelGeometry(lvl: LevelDef): string[] {
     issues.push(`${lvl.id}: playerStart (${ps.x},${ps.y}) has no ground directly below`);
   }
 
+  lvl.map.forEach((row, y) => {
+    [...row].forEach((_, x) => {
+      const here = kind(x, y);
+      if ((here === 'spring' || here === 'spike') && kind(x, y + 1) !== 'solid') {
+        issues.push(`${lvl.id}: ${here} at (${x},${y}) floats in mid-air`);
+      }
+    });
+  });
+
   for (const [i, obj] of (lvl.objects ?? []).entries()) {
     const x = Math.round(obj.x);
     const y = Math.round(obj.y);
     const at = kind(x, y);
     const below = kind(x, y + 1);
 
+    // A belt is laid on top of the solid row it covers.
+    if (obj.type === 'hazard.belt') {
+      for (let i = 0; i < Number(obj.length); i++) {
+        if (kind(x + i, y) !== 'solid') issues.push(`${lvl.id}: belt at (${x + i},${y}) has no floor`);
+      }
+      continue;
+    }
+
     if (at !== 'empty') {
       issues.push(`${lvl.id}: objects[${i}] (${obj.type} at ${x},${y}) overlaps ${at} tile`);
     }
 
     if (
-      ['npc.oracle', 'npc.keeper', 'enemy.walker', 'enemy.sentry', 'checkpoint', 'goal'].includes(
+      ['npc.oracle', 'npc.keeper', 'enemy.walker', 'enemy.sentry', 'enemy.crate', 'enemy.pincer', 'boss.kiln', 'checkpoint', 'goal'].includes(
         obj.type,
       )
     ) {
@@ -74,9 +91,9 @@ function auditLevelGeometry(lvl: LevelDef): string[] {
 }
 
 describe('campaign and procedural level geometry integrity', () => {
-  it('places every object, platform sweep, checkpoint, and goal cleanly across all 5 campaign levels', () => {
+  it('places every object, platform sweep, checkpoint, and goal cleanly across all 8 campaign levels', () => {
     const campaign = WORLDS.flatMap((w) => w.levels);
-    expect(campaign).toHaveLength(5);
+    expect(campaign).toHaveLength(8);
 
     for (const lvl of campaign) {
       expect(auditLevelGeometry(lvl)).toEqual([]);

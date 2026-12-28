@@ -24,9 +24,9 @@ export class TuningPanel {
 
   constructor(private scene: Phaser.Scene) {
     const width = 460;
-    const height = 472;
+    const height = 452;
     const x = GAME.WIDTH - width / 2 - 16;
-    const y = height / 2 + 16;
+    const y = height / 2 + 64;
 
     const bg = scene.add
       .rectangle(0, 0, width, height, 0x0b1220, 0.92)
@@ -36,7 +36,7 @@ export class TuningPanel {
       fontFamily: GAME.MONO,
       fontSize: '11px',
       color: '#dbe7ff',
-      lineSpacing: 3,
+      lineSpacing: 2,
     });
 
     this.container = scene.add

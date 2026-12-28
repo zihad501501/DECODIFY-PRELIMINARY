@@ -123,9 +123,9 @@ export function buildProceduralSector(theme: ThemeName = 'neon', seed = Date.now
     y: 13,
     name: 'ORACLE',
     lines: [
-      `SECTOR SEED #${seed % 10000} COMPILED.`,
-      'DASH THROUGH MAGENTA GATES AND SENTRY PACKETS.',
-      'COLLECT ALL FRAGMENTS TO DECODE THIS SECTOR.',
+      `Sector ${seed % 10000}. Not on any of my maps.`,
+      'Dash through cracked blocks and rivets.',
+      'If you find fragments here, keep them.',
     ],
   });
 
@@ -173,7 +173,7 @@ export function buildProceduralSector(theme: ThemeName = 'neon', seed = Date.now
   const level: LevelDef = {
     id: 'ai-sector',
     world: 99,
-    name: `AI Sector #${Math.abs(seed) % 1000}`,
+    name: `Sector ${Math.abs(seed) % 1000}`,
     theme,
     parTime: 34,
     source: 'procedural',
@@ -185,7 +185,7 @@ export function buildProceduralSector(theme: ThemeName = 'neon', seed = Date.now
       S: 'spring',
       B: 'breakable',
     },
-    hint: 'Procedural / AI Sector — Dash (Shift/X) through cracked blocks to reach the portal!',
+    hint: 'An unmapped sector. Dash through cracked blocks to reach the gate.',
     map: grid.map((row) => row.join('')),
     objects,
   };

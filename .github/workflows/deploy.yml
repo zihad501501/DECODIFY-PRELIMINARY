@@ -1,4 +1,4 @@
-name: Deploy Decodify to GitHub Pages
+name: Deploy Decodify Preliminary to GitHub Pages
 
 on:
   push:

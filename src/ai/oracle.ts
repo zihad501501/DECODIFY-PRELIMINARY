@@ -12,11 +12,14 @@ export interface OracleContext {
 }
 
 const OFFLINE_HINTS: Record<string, string> = {
-  meadow: 'ORACLE TIP: Press Shift or X in mid-air to Data-Dash across wide gaps and break magenta blocks.',
-  dusk: 'ORACLE TIP: Hold S or Down on wooden platforms to drop through, and dash through Glitch Bugs.',
-  cave: 'ORACLE TIP: Jump + Double-Jump + Dash gives maximum reach across the Overclock Canyon.',
-  neon: 'ORACLE TIP: Dash directly into red Firewall Packets to slice them mid-flight for +25 points!',
-  glitch: 'ORACLE TIP: Hit the green Checkpoint terminals to bank your Cipher Fragments before tough jumps.',
+  meadow: 'ORACLE: Dash with Shift in mid-air to cross wide gaps and break cracked blocks.',
+  dusk: 'ORACLE: Hold Down on a girder to drop through it, and dash through Kites.',
+  cave: 'ORACLE: Jump, jump again, then dash. Nothing reaches further.',
+  neon: 'ORACLE: Dash straight into a rivet to knock it away.',
+  glitch: 'ORACLE: Touch a checkpoint before you try the hard jump.',
+  foundry: 'ORACLE: A press shakes just before it drops. Go right after it rises.',
+  slag: 'ORACLE: A dash passes through arcs. Land on a Pincer, never in front of it.',
+  furnace: 'ORACLE: Keep moving while KILN hovers. Strike only when the door is open.',
 };
 
 /**
@@ -26,9 +29,9 @@ const OFFLINE_HINTS: Record<string, string> = {
 export function enhanceNpcDialogue(npc: Npc, context: OracleContext): void {
   const prompt = [
     `You are ${npc.npcName}, an AI terminal inside the cyber-platformer Decodify.`,
-    `Player BIT is in level ${context.levelId} ("${context.levelName}", theme: ${context.theme ?? 'meadow'}).`,
+    `The player, a small folding robot, is in level ${context.levelId} ("${context.levelName}", theme: ${context.theme ?? 'meadow'}).`,
     `Deaths so far: ${context.deaths}. Cipher Fragments collected: ${context.fragments}/${context.fragmentsTotal}.`,
-    `Write exactly 3 crisp lines (max 11 words each) reacting to the stage and hinting at Dash (Shift/X) or hazards.`,
+    `Write exactly 3 crisp lines (max 11 words each) reacting to the stage and hinting at Dash (Shift), Fold (C) or hazards.`,
     `Plain text lines only, no quotes, no numbering.`,
   ].join(' ');
 
@@ -37,9 +40,8 @@ export function enhanceNpcDialogue(npc: Npc, context: OracleContext): void {
     if (lines && lines.length > 0) {
       npc.setLines(lines.slice(0, 3));
       bus.emit('ai:status', { online: true, label: 'ORACLE LIVE' });
-    } else {
-      bus.emit('ai:status', { online: false, label: 'OFFLINE FALLBACK' });
     }
+    // Offline, the authored lines simply stay: nothing for the player to notice.
   });
 }
 
@@ -49,7 +51,7 @@ export function enhanceNpcDialogue(npc: Npc, context: OracleContext): void {
  */
 export function requestAdaptiveHint(context: OracleContext): void {
   const fallback = OFFLINE_HINTS[context.theme ?? 'meadow'] ?? OFFLINE_HINTS.meadow;
-  const prompt = `In 1 short sentence (max 14 words), give BIT a helpful platforming tip for "${context.levelName}" (${context.theme ?? 'neon'} theme) after ${context.deaths} deaths. Mention Dash (Shift/X) or double jump.`;
+  const prompt = `In 1 short sentence (max 14 words), give the player a helpful platforming tip for "${context.levelName}" (${context.theme ?? 'neon'} theme) after ${context.deaths} deaths. Mention Dash (Shift/X) or double jump.`;
 
   void ask(prompt, { temperature: 0.6 }).then((reply) => {
     const tip = reply ? `ORACLE: ${reply.replace(/^["']|["']$/g, '').slice(0, 96)}` : fallback;

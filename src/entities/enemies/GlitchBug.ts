@@ -4,7 +4,7 @@ import { Enemy } from '@/entities/Enemy';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * Glitch Bug: a winged aerial hazard that patrols back and forth along a
+ * Cinder Kite: a gliding hazard that patrols back and forth along a
  * sine wave within `±range` tiles of its spawn point.
  */
 export class GlitchBug extends Enemy {
@@ -35,7 +35,7 @@ export class GlitchBug extends Enemy {
     if (this.body.blocked.left || this.x <= this.spawnX - this.rangePx) this.dir = 1;
     if (this.body.blocked.right || this.x >= this.spawnX + this.rangePx) this.dir = -1;
 
-    this.setVelocityX(this.dir * this.speed);
+    this.setVelocityX(this.dir * this.pace);
     this.setFlipX(this.dir > 0);
 
     const targetY = this.spawnY + Math.sin(time * 0.0055 + this.phase) * 22;

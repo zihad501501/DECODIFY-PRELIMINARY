@@ -28,6 +28,7 @@ export const DEPTH = {
   effects: 40,
   hud: 100,
   overlay: 200,
+  shutter: 1000,
 } as const;
 
 export const SCENES = {
@@ -39,7 +40,14 @@ export const SCENES = {
   HUD: 'Hud',
   PAUSE: 'Pause',
   RESULT: 'Result',
+  LOADING: 'Loading',
+  STORY: 'Story',
+  CREDITS: 'Credits',
+  CREW: 'Crew',
 } as const;
+
+export const TITLE = 'Decodify Preliminary';
 
 export const SAVE_KEY = 'decodify.save.v1';
 export const TUNING_KEY = 'decodify.tuning.v1';
+export const INTRO_KEY = 'decodify.intro.v1';

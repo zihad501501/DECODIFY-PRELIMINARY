@@ -15,7 +15,7 @@
     "S": "spring",
     "B": "breakable"
   },
-  "hint": "Climb the relay tower, dash through the barrier, and ride the ferry over the chasm.",
+  "hint": "Climb the relay tower, break the barrier, and ride the lift over the chasm.",
   "map": [
     "................................................................................",
     "................................................................................",
@@ -31,8 +31,8 @@
     "............=====...............................B..B............................",
     "................................................B..B............................",
     "................................................####............................",
-    "......=====..........................S.......................====...............",
-    "................................................................................",
+    "......=====..................................................====...............",
+    ".....................................S..........................................",
     "###############.........###################...........##########################",
     "###############.........###################...........##########################"
   ],
@@ -43,38 +43,148 @@
       "y": 15,
       "name": "ORACLE",
       "lines": [
-        "CAVERNS OF OLD MEMORY LIE AHEAD.",
-        "CHAIN JUMP, DOUBLE JUMP, AND AIR-DASH TO CLEAR THE SHAFT.",
-        "BEWARE THE SWARM ABOVE THE CANYON."
+        "There is a fragment wired into the top of the tower.",
+        "Jump, jump again, then dash: that is your longest reach.",
+        "Look twice at any crate with an eye-slit."
       ]
     },
-    { "type": "coin", "x": 7, "y": 13 },
-    { "type": "coin", "x": 8, "y": 13 },
-    { "type": "coin", "x": 9, "y": 13 },
-    { "type": "coin", "x": 13, "y": 10 },
-    { "type": "coin", "x": 14, "y": 10 },
-    { "type": "coin", "x": 19, "y": 8 },
-    { "type": "coin", "x": 20, "y": 8 },
-    { "type": "coin", "x": 25, "y": 6 },
-    { "type": "coin", "x": 26, "y": 6 },
-    { "type": "fragment", "x": 32, "y": 6 },
-    { "type": "coin", "x": 31, "y": 6 },
-    { "type": "coin", "x": 33, "y": 6 },
-    { "type": "checkpoint", "x": 29, "y": 15 },
-    { "type": "coin", "x": 34, "y": 15 },
-    { "type": "coin", "x": 35, "y": 15 },
-    { "type": "fragment", "x": 45, "y": 10 },
-    { "type": "fragment", "x": 50, "y": 12 },
-    { "type": "coin", "x": 58, "y": 13 },
-    { "type": "coin", "x": 59, "y": 13 },
-    { "type": "coin", "x": 60, "y": 13 },
-    { "type": "coin", "x": 67, "y": 15 },
-    { "type": "coin", "x": 68, "y": 15 },
-    { "type": "enemy.walker", "x": 11, "y": 15 },
-    { "type": "enemy.bug", "x": 21, "y": 12, "range": 3.5 },
-    { "type": "enemy.walker", "x": 39, "y": 15 },
-    { "type": "enemy.bug", "x": 49, "y": 8, "range": 4 },
-    { "type": "enemy.walker", "x": 63, "y": 15 },
+    {
+      "type": "coin",
+      "x": 7,
+      "y": 13
+    },
+    {
+      "type": "coin",
+      "x": 8,
+      "y": 13
+    },
+    {
+      "type": "coin",
+      "x": 9,
+      "y": 13
+    },
+    {
+      "type": "coin",
+      "x": 13,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 14,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 19,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 20,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 25,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 26,
+      "y": 6
+    },
+    {
+      "type": "fragment",
+      "x": 32,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 31,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 33,
+      "y": 6
+    },
+    {
+      "type": "checkpoint",
+      "x": 29,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 34,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 35,
+      "y": 15
+    },
+    {
+      "type": "fragment",
+      "x": 45,
+      "y": 10
+    },
+    {
+      "type": "fragment",
+      "x": 50,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 58,
+      "y": 13
+    },
+    {
+      "type": "coin",
+      "x": 59,
+      "y": 13
+    },
+    {
+      "type": "coin",
+      "x": 60,
+      "y": 13
+    },
+    {
+      "type": "coin",
+      "x": 67,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 68,
+      "y": 15
+    },
+    {
+      "type": "enemy.walker",
+      "x": 11,
+      "y": 15
+    },
+    {
+      "type": "enemy.bug",
+      "x": 21,
+      "y": 12,
+      "range": 3.5
+    },
+    {
+      "type": "enemy.walker",
+      "x": 39,
+      "y": 15
+    },
+    {
+      "type": "enemy.bug",
+      "x": 49,
+      "y": 8,
+      "range": 4
+    },
+    {
+      "type": "enemy.walker",
+      "x": 63,
+      "y": 15
+    },
     {
       "type": "platform.moving",
       "x": 43,
@@ -83,6 +193,15 @@
       "dy": 0,
       "speed": 95
     },
-    { "type": "goal", "x": 76, "y": 15 }
+    {
+      "type": "goal",
+      "x": 76,
+      "y": 15
+    },
+    {
+      "type": "enemy.crate",
+      "x": 70,
+      "y": 15
+    }
   ]
 }

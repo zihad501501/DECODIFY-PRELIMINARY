@@ -1,12 +1,17 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
-import { input } from '@/systems/InputManager';
+import { input, type TouchAction } from '@/systems/InputManager';
 
-type TouchAction = 'left' | 'right' | 'jump' | 'dash' | 'down';
+/** Extra room below the level on touch screens, so thumbs never cover the hero. */
+export const TOUCH_DECK = 116;
+
+export function isTouchDevice(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+}
 
 /**
  * On-screen controls for touch devices: Left, Right, Down (drop-through),
- * Dash, and Jump.
+ * Fold, Dash, and Jump.
  */
 export class TouchControls {
   private objects: Phaser.GameObjects.GameObject[] = [];
@@ -19,6 +24,7 @@ export class TouchControls {
     this.makeButton(108, GAME.HEIGHT - 134, 28, '▼', 'down');
     this.makeButton(GAME.WIDTH - 164, GAME.HEIGHT - 76, 36, '⚡', 'dash');
     this.makeButton(GAME.WIDTH - 80, GAME.HEIGHT - 94, 44, '⤒', 'jump');
+    this.makeButton(GAME.WIDTH - 156, GAME.HEIGHT - 158, 30, '◎', 'fold');
   }
 
   private makeButton(
@@ -59,7 +65,7 @@ export class TouchControls {
   }
 
   destroy(): void {
-    (['left', 'right', 'jump', 'dash', 'down'] as TouchAction[]).forEach((action) => {
+    (['left', 'right', 'jump', 'dash', 'down', 'fold'] as TouchAction[]).forEach((action) => {
       input.setTouch(action, false);
     });
     this.objects.forEach((object) => object.destroy());

@@ -4,7 +4,7 @@
  *
  * Game code never asks "is Space down?" — it asks for the *intent*:
  * `input.left`, `input.right`, `input.jumpHeld`, `input.consumeJump()`,
- * `input.consumeDash()`, `input.down`.
+ * `input.consumeDash()`, `input.consumeFold()`, `input.down`.
  *
  * Bug fix (starter): this manager used to call `event.preventDefault()` on
  * Space / arrows / WASD. Phaser's KeyboardManager ignores events that are
@@ -19,20 +19,31 @@ const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...DASH_KEYS]);
+const FOLD_KEYS = ['KeyC', 'KeyF', 'KeyL'];
 
-type TouchAction = 'left' | 'right' | 'jump' | 'dash' | 'down';
+const CAPTURED = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...DOWN_KEYS,
+  ...JUMP_KEYS,
+  ...DASH_KEYS,
+  ...FOLD_KEYS,
+]);
+
+export type TouchAction = 'left' | 'right' | 'jump' | 'dash' | 'down' | 'fold';
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private dashQueued = false;
+  private foldQueued = false;
   private touch: Record<TouchAction, boolean> = {
     left: false,
     right: false,
     jump: false,
     dash: false,
     down: false,
+    fold: false,
   };
 
   constructor() {
@@ -47,6 +58,7 @@ class InputManager {
     this.held.add(event.code);
     if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
     if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
+    if (FOLD_KEYS.includes(event.code)) this.foldQueued = true;
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
@@ -93,17 +105,26 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per fold press. */
+  consumeFold(): boolean {
+    if (!this.foldQueued) return false;
+    this.foldQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: TouchAction, down: boolean): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
     if (action === 'dash' && down) this.dashQueued = true;
+    if (action === 'fold' && down) this.foldQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
     this.dashQueued = false;
+    this.foldQueued = false;
   }
 
   destroy(): void {

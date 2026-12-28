@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
+import { currentHero, heroPaint, HEROES } from '@/config/heroes';
+import * as art from '@/core/robotArt';
 import { seededRandom } from '@/utils/math';
 
 /**
- * All art in the starter is **generated at runtime** with the canvas API.
+ * All art is **generated at runtime** with the canvas API. Characters, machines
+ * and foundry tiles live in `robotArt.ts`; pickups and terminals live here.
  *
  * That is a deliberate choice:
  *  - no external asset downloads, no licensing questions
@@ -38,13 +41,34 @@ export const TEX = {
   sentry: 'sentry',
   packet: 'packet',
   oracle: 'oracle',
+  tileFoundryTop: 'tile-foundry-top',
+  tileFoundryFill: 'tile-foundry-fill',
+  tileSlagTop: 'tile-slag-top',
+  tileSlagFill: 'tile-slag-fill',
+  lowbar: 'lowbar',
+  slag: 'slag',
+  stowaway: 'stowaway',
+  pincer: 'pincer',
+  kiln: 'kiln',
+  shockwave: 'shockwave',
+  press: 'press',
+  piston: 'piston',
+  emitter: 'emitter',
+  belt: 'belt',
+  cog: 'cog',
+  shutter: 'shutter',
 } as const;
 
-/** The hero sheet is 8 frames of 32×32, laid out left to right. */
+/** A hero sheet: 8 standing frames, 3 folding, 4 rolling. */
 export const HERO_FRAME_SIZE = 32;
-export const HERO_FRAME_COUNT = 8;
+export const HERO_FRAME_COUNT = art.HERO_FRAMES;
 
 type Ctx = CanvasRenderingContext2D;
+
+/** Texture key of a hero's own sheet, used by menus, story and loading. */
+export function heroTexture(id: string): string {
+  return `hero-${id}`;
+}
 
 function makeCanvas(
   scene: Phaser.Scene,
@@ -80,62 +104,6 @@ function circle(ctx: Ctx, x: number, y: number, r: number): void {
 }
 
 /* ------------------------------------------------------------------ tiles */
-
-function drawDirt(ctx: Ctx): void {
-  ctx.fillStyle = '#7a5230';
-  ctx.fillRect(0, 0, 32, 32);
-
-  // subtle banding so large ground masses do not look flat
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
-  ctx.fillRect(0, 22, 32, 10);
-
-  const rand = seededRandom(7);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-  for (let i = 0; i < 9; i++) {
-    ctx.fillRect(Math.floor(rand() * 28), 10 + Math.floor(rand() * 20), 3, 2);
-  }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-  for (let i = 0; i < 5; i++) {
-    ctx.fillRect(Math.floor(rand() * 28), 4 + Math.floor(rand() * 16), 2, 2);
-  }
-
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, 31, 31);
-}
-
-function drawGrassTop(ctx: Ctx): void {
-  drawDirt(ctx);
-
-  ctx.fillStyle = '#4fae56';
-  ctx.fillRect(0, 0, 32, 9);
-  ctx.fillStyle = '#6fd272';
-  ctx.fillRect(0, 0, 32, 4);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.fillRect(0, 9, 32, 2);
-
-  // little blades poking down into the dirt
-  ctx.fillStyle = '#4fae56';
-  for (let i = 0; i < 4; i++) {
-    const x = 3 + i * 8;
-    ctx.fillRect(x, 9, 3, 3);
-    ctx.fillRect(x + 1, 12, 1, 2);
-  }
-}
-
-function drawOneway(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#c98a4b';
-  ctx.fillRect(0, 6, 32, 8);
-  ctx.fillStyle = '#e8ab63';
-  ctx.fillRect(0, 6, 32, 3);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.fillRect(0, 12, 32, 2);
-  // a hint of support so the platform reads as solid
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(6, 14, 3, 4);
-  ctx.fillRect(23, 14, 3, 4);
-}
 
 function drawSpike(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
@@ -181,22 +149,6 @@ function drawSpring(ctx: Ctx): void {
   ctx.fill();
   ctx.fillStyle = '#ff7a99';
   ctx.fillRect(6, 11, 20, 3);
-}
-
-function drawPlatform(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 96, 24);
-  ctx.fillStyle = '#b07a3c';
-  rounded(ctx, 0, 2, 96, 18, 5);
-  ctx.fill();
-  ctx.fillStyle = '#d79a55';
-  ctx.fillRect(2, 3, 92, 5);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.fillRect(2, 17, 92, 3);
-  ctx.fillStyle = '#5d3d1c';
-  [10, 48, 86].forEach((x) => {
-    circle(ctx, x, 11, 2);
-    ctx.fill();
-  });
 }
 
 /* ------------------------------------------------------------------- items */
@@ -305,169 +257,6 @@ function drawNpc(ctx: Ctx): void {
   ctx.fill();
   rounded(ctx, 18, 26, 6, 4, 2);
   ctx.fill();
-}
-
-function drawWalker(ctx: Ctx): void {
-  // two 32×32 frames side by side
-  ctx.clearRect(0, 0, 64, 32);
-  const frame = (ox: number, squash: number, footShift: number) => {
-    const h = 18 + squash;
-    const top = 30 - h;
-    ctx.fillStyle = '#8f5cf7';
-    rounded(ctx, ox + 6, top, 20, h, 8);
-    ctx.fill();
-    ctx.fillStyle = '#b58bff';
-    rounded(ctx, ox + 8, top + 2, 16, 7, 5);
-    ctx.fill();
-
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 12, top + 8, 3);
-    ctx.fill();
-    circle(ctx, ox + 20, top + 8, 3);
-    ctx.fill();
-    ctx.fillStyle = '#241a12';
-    circle(ctx, ox + 12.8, top + 8.4, 1.4);
-    ctx.fill();
-    circle(ctx, ox + 20.8, top + 8.4, 1.4);
-    ctx.fill();
-
-    // feet
-    ctx.fillStyle = '#4a2f99';
-    rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
-    ctx.fill();
-  };
-  frame(0, 0, 1);
-  frame(32, 2, -1);
-}
-
-function drawHero(ctx: Ctx): void {
-  // BIT: a small debugger program with a visor and a data-cable scarf.
-  const ink = '#06121f';
-  const body = '#38e1ff';
-  const bodyDark = '#1590b8';
-  const scarf = '#ff3d81';
-  const shoe = '#1b2233';
-  const visor = '#0b1a2b';
-  const eye = '#c8fdff';
-
-  const drawFrame = (index: number) => {
-    const ox = index * HERO_FRAME_SIZE;
-    ctx.save();
-    ctx.clearRect(ox, 0, 32, 32);
-
-    const isRun = index >= 1 && index <= 4;
-    const phase = isRun ? index - 1 : 0;
-    const bob = isRun && phase % 2 === 1 ? 1 : 0;
-    const hurt = index === 7;
-
-    let footA = 26;
-    let footB = 26;
-    let offA = -6;
-    let offB = 2;
-
-    if (isRun) {
-      const swing = [0, 2, 0, -2][phase] ?? 0;
-      const lift = [0, 1, 0, 1][phase] ?? 0;
-      offA = -6 + swing;
-      offB = 2 - swing;
-      footA = 26 - lift;
-      footB = 26 - (1 - lift);
-    } else if (index === 5) {
-      // jump: feet tucked
-      footA = 24;
-      footB = 24;
-      offA = -5;
-      offB = 1;
-    } else if (index === 6) {
-      // fall: feet spread
-      offA = -8;
-      offB = 4;
-    } else if (hurt) {
-      footA = 25;
-      footB = 25;
-      offA = -8;
-      offB = 4;
-    }
-
-    // shoes
-    ctx.fillStyle = shoe;
-    rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
-    ctx.fill();
-
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
-    ctx.fill();
-
-    // antenna
-    ctx.fillStyle = bodyDark;
-    ctx.fillRect(ox + 15, 3 + bob, 2, 5);
-    ctx.fillStyle = hurt ? scarf : '#ffd166';
-    ctx.fillRect(ox + 14, 1 + bob, 4, 3);
-
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 18 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 20 + bob, 6, 3);
-
-    // visor + pixel eyes
-    ctx.fillStyle = visor;
-    rounded(ctx, ox + 10, 10 + bob, 14, 7, 3);
-    ctx.fill();
-
-    if (hurt) {
-      ctx.strokeStyle = scarf;
-      ctx.lineWidth = 1.4;
-      [14, 20].forEach((x) => {
-        ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11.5 + bob);
-        ctx.lineTo(ox + x + 1.6, 15.5 + bob);
-        ctx.moveTo(ox + x + 1.6, 11.5 + bob);
-        ctx.lineTo(ox + x - 1.6, 15.5 + bob);
-        ctx.stroke();
-      });
-    } else {
-      ctx.fillStyle = eye;
-      ctx.fillRect(ox + 13, 12 + bob, 3, 3);
-      ctx.fillRect(ox + 19, 12 + bob, 3, 3);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.fillRect(ox + 13, 12 + bob, 1, 1);
-      ctx.fillRect(ox + 19, 12 + bob, 1, 1);
-    }
-
-    // arms
-    ctx.fillStyle = body;
-    if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
-      ctx.fill();
-    } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
-      ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
-      ctx.fill();
-    }
-
-    // outline
-    ctx.strokeStyle = ink;
-    ctx.globalAlpha = 0.6;
-    ctx.lineWidth = 1;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    ctx.restore();
-  };
-
-  for (let i = 0; i < HERO_FRAME_COUNT; i++) drawFrame(i);
 }
 
 /* ------------------------------------------------------------ digital art */
@@ -616,66 +405,6 @@ function drawCheckpoint(ctx: Ctx): void {
   });
 }
 
-function drawBug(ctx: Ctx): void {
-  // Glitch Bug: two 32x32 wing frames.
-  ctx.clearRect(0, 0, 64, 32);
-  [0, 1].forEach((frame) => {
-    const ox = frame * 32;
-    const up = frame === 0;
-    ctx.fillStyle = 'rgba(255, 209, 220, 0.85)';
-    ctx.beginPath();
-    ctx.ellipse(ox + 10, up ? 9 : 15, 7, up ? 5 : 3, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(ox + 22, up ? 9 : 15, 7, up ? 5 : 3, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff5470';
-    rounded(ctx, ox + 8, 12, 16, 13, 6);
-    ctx.fill();
-    ctx.fillStyle = '#b3123f';
-    ctx.fillRect(ox + 10, 21, 12, 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(ox + 11, 15, 4, 4);
-    ctx.fillRect(ox + 18, 15, 4, 4);
-    ctx.fillStyle = '#06121f';
-    ctx.fillRect(ox + 12, 16, 2, 2);
-    ctx.fillRect(ox + 19, 16, 2, 2);
-    ctx.fillStyle = '#38e1ff';
-    ctx.fillRect(ox + 8, 26, 2, 2);
-    ctx.fillRect(ox + 22, 27, 2, 2);
-  });
-}
-
-function drawSentry(ctx: Ctx): void {
-  // Firewall Sentry, facing left by default.
-  ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#1b2233';
-  ctx.fillRect(4, 26, 24, 6);
-  ctx.fillStyle = '#3a465a';
-  rounded(ctx, 6, 10, 20, 18, 6);
-  ctx.fill();
-  ctx.fillStyle = '#ff8a3d';
-  rounded(ctx, 8, 12, 16, 9, 4);
-  ctx.fill();
-  ctx.fillStyle = '#2b3442';
-  ctx.fillRect(0, 15, 9, 5);
-  ctx.fillStyle = '#ff5470';
-  ctx.fillRect(0, 16, 2, 3);
-  ctx.fillStyle = '#fff3c4';
-  ctx.fillRect(12, 14, 4, 4);
-  ctx.fillStyle = '#06121f';
-  ctx.fillRect(12, 15, 2, 2);
-}
-
-function drawPacket(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 12, 12);
-  ctx.fillStyle = '#ff5470';
-  rounded(ctx, 0, 0, 12, 12, 3);
-  ctx.fill();
-  ctx.fillStyle = '#ffd166';
-  ctx.fillRect(3, 3, 6, 6);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(4, 4, 2, 2);
-}
-
 function drawOracle(ctx: Ctx): void {
   // ORACLE: an old terminal that still remembers the source code.
   ctx.clearRect(0, 0, 32, 32);
@@ -700,16 +429,19 @@ function drawOracle(ctx: Ctx): void {
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
-  makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
-  makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
-  makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.tileDirt, 32, 32, (ctx) => art.drawPlate(ctx, art.PLATES.moss, false, 7));
+  makeCanvas(scene, TEX.tileGrass, 32, 32, (ctx) => {
+    art.drawPlate(ctx, art.PLATES.moss, true, 7);
+    art.drawMoss(ctx);
+  });
+  makeCanvas(scene, TEX.tileOneway, 32, 32, art.drawGirder);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
-  makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
+  makeCanvas(scene, TEX.platform, 96, 24, art.drawLift);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
-  makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.walker, 64, 32, art.drawSlagling);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -727,20 +459,61 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.breakable, 32, 32, drawBreakable);
   makeCanvas(scene, TEX.fragment, 20, 20, drawFragment);
   makeCanvas(scene, TEX.checkpoint, 64, 64, drawCheckpoint);
-  makeCanvas(scene, TEX.bug, 64, 32, drawBug);
-  makeCanvas(scene, TEX.sentry, 32, 32, drawSentry);
-  makeCanvas(scene, TEX.packet, 12, 12, drawPacket);
+  makeCanvas(scene, TEX.bug, 64, 32, art.drawKite);
+  makeCanvas(scene, TEX.sentry, 32, 32, art.drawTurret);
+  makeCanvas(scene, TEX.packet, 12, 12, art.drawRivet);
   makeCanvas(scene, TEX.oracle, 32, 32, drawOracle);
+
+  const { foundry, slag } = art.PLATES;
+  makeCanvas(scene, TEX.tileFoundryTop, 32, 32, (ctx) => art.drawPlate(ctx, foundry, true, 31));
+  makeCanvas(scene, TEX.tileFoundryFill, 32, 32, (ctx) => art.drawPlate(ctx, foundry, false, 37));
+  makeCanvas(scene, TEX.tileSlagTop, 32, 32, (ctx) => art.drawPlate(ctx, slag, true, 41));
+  makeCanvas(scene, TEX.tileSlagFill, 32, 32, (ctx) => art.drawPlate(ctx, slag, false, 43));
+  makeCanvas(scene, TEX.lowbar, 32, 32, art.drawLowbar);
+  makeCanvas(scene, TEX.slag, 64, 32, art.drawSlag);
+  makeCanvas(scene, TEX.stowaway, 128, 32, art.drawStowaway);
+  makeCanvas(scene, TEX.pincer, 132, 28, art.drawPincer);
+  makeCanvas(scene, TEX.kiln, art.KILN_W * 3, art.KILN_H, art.drawKiln);
+  makeCanvas(scene, TEX.shockwave, 24, 20, art.drawShockwave);
+  makeCanvas(scene, TEX.press, 64, 48, art.drawPress);
+  makeCanvas(scene, TEX.piston, 20, 16, art.drawPiston);
+  makeCanvas(scene, TEX.emitter, 32, 14, art.drawEmitter);
+  makeCanvas(scene, TEX.belt, 32, 12, art.drawBelt);
+  makeCanvas(scene, TEX.cog, 160, 160, (ctx) => art.drawCog(ctx, 160, 14));
+  makeCanvas(scene, TEX.shutter, 120, 270, art.drawShutter);
 
   // Hero and walker are strips, so we slice them into frames manually.
   makeCanvas(scene, TEX.hero, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, (ctx) => {
-    drawHero(ctx);
+    art.drawHeroSheet(ctx, currentHero().build, heroPaint());
   });
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
+
+  for (const hero of HEROES) {
+    const key = heroTexture(hero.id);
+    makeCanvas(scene, key, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, (ctx) => {
+      art.drawHeroSheet(ctx, hero.build, heroPaint(hero));
+    });
+    addStripFrames(scene, key, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
+  }
 
   addStripFrames(scene, TEX.walker, 2, 32);
   addStripFrames(scene, TEX.bug, 2, 32);
   addStripFrames(scene, TEX.checkpoint, 2, 32, 64);
+  addStripFrames(scene, TEX.slag, 2, 32);
+  addStripFrames(scene, TEX.stowaway, 4, 32);
+  addStripFrames(scene, TEX.pincer, 3, 44, 28);
+  addStripFrames(scene, TEX.kiln, 3, art.KILN_W, art.KILN_H);
+}
+
+/** Redraw every hero sheet in place after a hero or paint change. */
+export function repaintHeroes(scene: Phaser.Scene): void {
+  const redraw = (key: string, hero = currentHero()) => {
+    const texture = scene.textures.get(key) as Phaser.Textures.CanvasTexture;
+    art.drawHeroSheet(texture.getContext(), hero.build, heroPaint(hero));
+    texture.refresh();
+  };
+  redraw(TEX.hero);
+  for (const hero of HEROES) redraw(heroTexture(hero.id), hero);
 }
 
 function addStripFrames(

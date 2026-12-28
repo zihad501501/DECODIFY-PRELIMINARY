@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { TEX } from '@/core/textures';
+import { HEROES } from '@/config/heroes';
+import { heroTexture, TEX } from '@/core/textures';
 import type { PlayerSpec } from '@/content/player';
 
 /**
@@ -14,6 +15,25 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
   create(scene, 'player-jump', frames(spec.anims.jump), 1, 0);
   create(scene, 'player-fall', frames(spec.anims.fall), 1, 0);
   create(scene, 'player-hurt', frames(spec.anims.hurt), 1, 0);
+
+  create(scene, 'player-fold', frames(spec.anims.fold), 24, 0);
+  create(scene, 'player-roll', frames(spec.anims.roll), 18, -1);
+
+  // The same moves for each hero's own sheet (menus, story and loading).
+  for (const hero of HEROES) {
+    const own = (indices: number[]) =>
+      indices.map((frame) => ({ key: heroTexture(hero.id), frame }));
+    create(scene, `${hero.id}-run`, own(spec.anims.run), 10, -1);
+    create(scene, `${hero.id}-roll`, own(spec.anims.roll), 14, -1);
+    create(scene, `${hero.id}-fold`, own(spec.anims.fold), 14, 0);
+    create(scene, `${hero.id}-unfold`, own([...spec.anims.fold].reverse()), 14, 0);
+  }
+
+  const strip = (key: string, list: number[]) => list.map((frame) => ({ key, frame }));
+  create(scene, 'slag-flow', strip(TEX.slag, [0, 1]), 3, -1);
+  create(scene, 'stowaway-open', strip(TEX.stowaway, [0, 1, 2]), 9, 0);
+  create(scene, 'pincer-walk', strip(TEX.pincer, [0, 1]), 5, -1);
+  create(scene, 'pincer-charge', strip(TEX.pincer, [0, 1]), 14, -1);
 
   create(
     scene,

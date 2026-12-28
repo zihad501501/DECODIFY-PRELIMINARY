@@ -3,7 +3,15 @@ import type { LevelDef, TileKind } from '../types';
 /** Characters that mean "nothing here" and never need a legend entry. */
 export const EMPTY_CHARS = new Set(['.', ' ', '_']);
 
-export const TILE_KINDS: TileKind[] = ['solid', 'oneway', 'spike', 'spring', 'breakable'];
+export const TILE_KINDS: TileKind[] = [
+  'solid',
+  'oneway',
+  'spike',
+  'spring',
+  'breakable',
+  'lowbar',
+  'slag',
+];
 
 /** Tile kinds an enemy or the player can stand on. */
 export const GROUND_KINDS: TileKind[] = ['solid', 'oneway', 'breakable'];

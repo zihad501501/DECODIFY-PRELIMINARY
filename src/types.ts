@@ -9,8 +9,17 @@
 /**
  * The kinds of tile the level loader understands.
  * `breakable` is a corrupted block: solid, but shattered by a dash.
+ * `lowbar` is a duct that only fills the top of its tile: the hero must fold to fit.
+ * `slag` is molten metal: a lethal pool.
  */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'breakable';
+export type TileKind =
+  | 'solid'
+  | 'oneway'
+  | 'spike'
+  | 'spring'
+  | 'breakable'
+  | 'lowbar'
+  | 'slag';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -57,10 +66,18 @@ export interface LevelDef {
   source?: 'authored' | 'ai' | 'procedural';
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'neon' | 'glitch';
+export type ThemeName =
+  | 'meadow'
+  | 'cave'
+  | 'dusk'
+  | 'neon'
+  | 'glitch'
+  | 'foundry'
+  | 'slag'
+  | 'furnace';
 
 /** Which procedural tile set a theme draws with. */
-export type TileStyle = 'grass' | 'circuit' | 'corrupt';
+export type TileStyle = 'grass' | 'circuit' | 'corrupt' | 'foundry' | 'slag';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -71,13 +88,16 @@ export interface Theme {
   accent: number;
   /** Tile set used for solid ground. Defaults to `grass`. */
   tiles?: TileStyle;
-  /** `digital` backgrounds draw a circuit grid instead of hills. */
-  backdrop?: 'hills' | 'digital';
+  /**
+   * `scrapyard` draws overgrown hills with buried machines, `digital` a circuit
+   * skyline, `industrial` chimneys, cranes and turning cogs.
+   */
+  backdrop?: 'scrapyard' | 'digital' | 'industrial';
   /** Music track played in levels with this theme. */
   music?: MusicTrack;
 }
 
-export type MusicTrack = 'title' | 'boot' | 'grid' | 'core';
+export type MusicTrack = 'title' | 'story' | 'boot' | 'grid' | 'core' | 'foundry' | 'boss';
 
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
@@ -97,7 +117,13 @@ export interface GameEvents {
   'game:over': { levelId: string; coins: number; score: number };
   'checkpoint:reached': { levelId: string };
   'player:dashed': { ready: boolean };
+  'player:folded': { folded: boolean };
+  'boss:started': { name: string; hp: number; line: string };
+  'boss:hit': { hp: number; max: number; line?: string };
+  'boss:defeated': { line: string };
   'ai:status': { online: boolean; label: string };
+  /** Somebody speaks. `ms` is how long the subtitle stays up. */
+  'voice:line': { speaker: string; text: string; ms: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
 }

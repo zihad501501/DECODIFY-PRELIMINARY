@@ -1,3 +1,4 @@
+import { difficulty } from '@/config/difficulty';
 import { bus } from '@/core/EventBus';
 
 /** The parts of a run that get rolled back when you die or restart. */
@@ -53,7 +54,7 @@ export class GameState {
   private attempt = new Set<number>();
 
   startRun(levelId: string): void {
-    this.lives = 3;
+    this.lives = difficulty().lives;
     this.coins = 0;
     this.score = 0;
     this.startLevel(levelId);
@@ -111,9 +112,20 @@ export class GameState {
     bus.emit('fragments:changed', { fragments: this.fragments, total: this.fragmentsTotal });
   }
 
-  addScore(points: number): void {
-    this.score += points;
+  /** Add points, scaled by difficulty. Returns what was actually awarded. */
+  addScore(points: number): number {
+    const awarded = Math.round(points * difficulty().score);
+    this.score += awarded;
     bus.emit('score:changed', { score: this.score });
+    return awarded;
+  }
+
+  /** Restore one life, up to the difficulty's starting count. */
+  repair(): boolean {
+    if (this.lives >= difficulty().lives) return false;
+    this.lives += 1;
+    bus.emit('lives:changed', { lives: this.lives });
+    return true;
   }
 
   /** Returns true when the player still has lives left. */
@@ -157,7 +169,7 @@ export class GameState {
   }
 
   reset(): void {
-    this.lives = 3;
+    this.lives = difficulty().lives;
     this.coins = 0;
     this.score = 0;
     this.currentLevelId = '';

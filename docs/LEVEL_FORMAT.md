@@ -254,3 +254,25 @@ you also add them to a world's `levels` array.
 CLI runs; it catches ragged rows, unknown legend characters, spawns inside
 walls, and a missing goal. The AI walkthrough in [AI.md](AI.md) uses this as the
 type guard for a generated level.
+
+---
+
+## Foundry additions
+
+New tile kinds for the `legend`:
+
+| Kind | Usual character | What it does |
+| --- | --- | --- |
+| `lowbar` | `v` | Duct: solid only in the top 12px, so the hero must fold to pass |
+| `slag` | `~` | Molten metal, lethal |
+
+New objects:
+
+| Type | Fields | Notes |
+| --- | --- | --- |
+| `hazard.press` | `drop` tiles, `rest` ms, `phase` ms | Two tiles wide. The spawn tile is where the head rests; hang it from a solid tile |
+| `hazard.arc` | `height` tiles, `on` ms, `off` ms, `phase` ms | Measured down from the spawn tile |
+| `hazard.belt` | `length` tiles, `speed` px/s (negative = left) | Place it **on** the solid row it covers |
+| `enemy.crate` | | Stowaway |
+| `enemy.pincer` | | Give it a wall to run into |
+| `boss.kiln` | `arenaLeft`, `arenaRight` tiles | The goal stays shut until it is beaten |

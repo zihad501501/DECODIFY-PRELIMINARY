@@ -1,3 +1,4 @@
+import { hardest, isDifficultyId, type DifficultyId } from '@/config/difficulty';
 import { SAVE_KEY } from '@/config/game';
 import { bestRank } from '@/utils/rank';
 import type { Rank } from '@/types';
@@ -18,6 +19,8 @@ export interface BestEntry {
   timeMs?: number;
   /** Best rank achieved. */
   rank?: Rank;
+  /** Hardest difficulty this level was cleared on. */
+  clearedOn?: DifficultyId;
 }
 
 export interface SaveData {
@@ -90,6 +93,7 @@ export class SaveManager {
           fragments: typeof entry.fragments === 'number' ? entry.fragments : undefined,
           timeMs: typeof entry.timeMs === 'number' ? entry.timeMs : undefined,
           rank: isRank(entry.rank) ? entry.rank : undefined,
+          clearedOn: isDifficultyId(entry.clearedOn) ? entry.clearedOn : undefined,
         };
       }
     }
@@ -162,6 +166,10 @@ export class SaveManager {
     const rank = bestRank(previous?.rank, entry.rank);
     if (rank !== undefined) {
       next.rank = rank;
+    }
+    const clearedOn = hardest(previous?.clearedOn, entry.clearedOn);
+    if (clearedOn !== undefined) {
+      next.clearedOn = clearedOn;
     }
     this.data.best[levelId] = next;
     this.persist();

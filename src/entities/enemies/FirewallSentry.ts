@@ -1,3 +1,4 @@
+import { difficulty } from '@/config/difficulty';
 import { sfx } from '@/core/audio';
 import { TEX } from '@/core/textures';
 import { Enemy } from '@/entities/Enemy';
@@ -5,7 +6,7 @@ import { Packet } from '@/entities/Packet';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * Firewall Sentry: stationary armored turret that detects BIT horizontally,
+ * Rivet Turret: stationary armored turret that detects BIT horizontally,
  * telegraphs with a bright flash, and fires a `Packet` projectile.
  * Can be stomped from above or sliced with Data Dash.
  */
@@ -43,7 +44,7 @@ export class FirewallSentry extends Enemy {
 
     if (!this.telegraphing && time >= this.nextShotAt) {
       this.telegraphing = true;
-      this.nextShotAt = time + 2200;
+      this.nextShotAt = time + 2200 * difficulty().attackInterval;
       this.setTint(0xffd166);
 
       this.scene.time.delayedCall(340, () => {

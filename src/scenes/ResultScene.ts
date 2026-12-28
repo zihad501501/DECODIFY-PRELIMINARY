@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
+import { difficulty } from '@/config/difficulty';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { currentHero } from '@/config/heroes';
 import { sfx } from '@/core/audio';
+import { heroTexture } from '@/core/textures';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
+import { closeShutter, openShutter } from '@/ui/shutter';
 import { defaultParSeconds, formatTime } from '@/utils/rank';
 import type { Rank, RunResult } from '@/types';
 
@@ -33,6 +37,7 @@ export class ResultScene extends Phaser.Scene {
     this.selected = 0;
 
     const complete = data.outcome === 'complete';
+    sfx.playMusic(complete ? 'title' : 'story');
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
@@ -63,6 +68,20 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    this.add
+      .sprite(GAME.WIDTH / 2 + 330, 236, heroTexture(currentHero().id), complete ? 5 : 7)
+      .setScale(4)
+      .setFlipX(true)
+      .setDepth(DEPTH.overlay);
+    this.add
+      .text(GAME.WIDTH / 2 + 330, 312, difficulty().label, {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: difficulty().color,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
     if (complete && data.rank) {
       this.add
         .text(GAME.WIDTH / 2 - 210, 212, data.rank, {
@@ -86,7 +105,9 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
-    const parSec = level?.parTime ?? defaultParSeconds(level?.map[0]?.length ?? 60);
+    const parSec = Math.round(
+      (level?.parTime ?? defaultParSeconds(level?.map[0]?.length ?? 60)) * difficulty().par,
+    );
     const timeStr = data.timeMs !== undefined ? formatTime(data.timeMs) : '--';
     const fragsTotal = data.fragmentsTotal ?? 0;
     const fragsStr = `${data.fragments ?? 0} / ${fragsTotal}`;
@@ -110,7 +131,7 @@ export class ResultScene extends Phaser.Scene {
         fontFamily: GAME.MONO,
         fontSize: '15px',
         color: '#dbe7ff',
-        align: complete && data.rank ? 'left' : 'center',
+        align: 'left',
         lineSpacing: 7,
       })
       .setOrigin(0.5, 0)
@@ -122,7 +143,7 @@ export class ResultScene extends Phaser.Scene {
         .text(
           GAME.WIDTH / 2,
           324,
-          `BEST   Rank ${best.rank ?? '-'}  ·  ${bestTime}  ·  ◆${best.fragments ?? 0}/3  ·  ${best.score} pts`,
+          `BEST   Rank ${best.rank ?? '-'}  ·  ${bestTime}  ·  ${best.fragments ?? 0}/3 fragments  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
             fontSize: '12px',
@@ -183,6 +204,7 @@ export class ResultScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
     this.input.keyboard?.on('keydown-M', () => sfx.toggleMute());
+    openShutter(this);
   }
 
   private select(index: number): void {
@@ -196,17 +218,27 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private startNext(levelId: string): void {
-    gameState.startLevel(levelId);
-    this.scene.start(SCENES.GAME, { levelId });
+    this.leave(() => {
+      gameState.startLevel(levelId);
+      this.scene.start(SCENES.LOADING, { levelId });
+    });
   }
 
   private retry(): void {
-    gameState.startRun(this.result.levelId);
-    this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
+    this.leave(() => {
+      gameState.startRun(this.result.levelId);
+      this.scene.start(SCENES.GAME, { levelId: this.result.levelId, shutter: true });
+    });
   }
 
   private toSelect(): void {
-    gameState.reset();
-    this.scene.start(SCENES.LEVEL_SELECT);
+    this.leave(() => {
+      gameState.reset();
+      this.scene.start(SCENES.LEVEL_SELECT);
+    });
+  }
+
+  private leave(then: () => void): void {
+    closeShutter(this, then);
   }
 }

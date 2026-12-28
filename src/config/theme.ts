@@ -8,15 +8,15 @@ import type { Theme, ThemeName } from '@/types';
  * `music` the synth track.
  */
 export const THEMES: Record<ThemeName, Theme> = {
-  /** World 1: the last uncorrupted sector. */
+  /** World 1: an overgrown machine yard, the last sector still running. */
   meadow: {
-    sky: 0x7dc4e8,
-    hillFar: 0x9fd39a,
-    hillNear: 0x6fb56a,
-    cloud: 0xf6fbff,
+    sky: 0x8fc7d6,
+    hillFar: 0x7fae9c,
+    hillNear: 0x558a72,
+    cloud: 0xeef7f4,
     accent: 0x3f8f4a,
     tiles: 'grass',
-    backdrop: 'hills',
+    backdrop: 'scrapyard',
     music: 'boot',
   },
   cave: {
@@ -26,7 +26,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0x4b4e73,
     accent: 0x8f7bd8,
     tiles: 'grass',
-    backdrop: 'hills',
+    backdrop: 'scrapyard',
     music: 'boot',
   },
   dusk: {
@@ -36,7 +36,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
     tiles: 'grass',
-    backdrop: 'hills',
+    backdrop: 'scrapyard',
     music: 'boot',
   },
   /** World 2: the neon data grid. */
@@ -60,6 +60,37 @@ export const THEMES: Record<ThemeName, Theme> = {
     tiles: 'corrupt',
     backdrop: 'digital',
     music: 'core',
+  },
+  /** World 3: the Foundry, from cold steel to open flame. */
+  foundry: {
+    sky: 0x1c2733,
+    hillFar: 0x2a3846,
+    hillNear: 0x3a4a59,
+    cloud: 0x6d7f8f,
+    accent: 0xe8c33c,
+    tiles: 'foundry',
+    backdrop: 'industrial',
+    music: 'foundry',
+  },
+  slag: {
+    sky: 0x2b1518,
+    hillFar: 0x45221f,
+    hillNear: 0x5e2f26,
+    cloud: 0xff9a4a,
+    accent: 0xff8a3a,
+    tiles: 'slag',
+    backdrop: 'industrial',
+    music: 'foundry',
+  },
+  furnace: {
+    sky: 0x190a0c,
+    hillFar: 0x3a1412,
+    hillNear: 0x581d15,
+    cloud: 0xffb347,
+    accent: 0xffb03a,
+    tiles: 'slag',
+    backdrop: 'industrial',
+    music: 'foundry',
   },
 };
 

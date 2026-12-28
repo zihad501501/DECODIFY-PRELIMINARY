@@ -1,105 +1,122 @@
-# Decodify: Hack the Grid (Team JnU_Noobs)
+# Decodify Preliminary (Team JnU_Noobs)
 
-**Decodify** is an expanded, polished 2D cyber-platformer built on the Phaser 3 + TypeScript + Vite starter for the **Decode December: Online Preliminary Hackathon** (`Team ID: DD-2026-FB41B345`).
+A 2D platformer about three small robots who can fold, and a furnace that decided everything was garbage.
 
-**Play Live:** https://zihad501501.github.io/Decodify/
+**[Play it live](https://zihad501501.github.io/DECODIFY-PRELIMINARY/)** · **[Fork it](https://github.com/zihad501501/DECODIFY-PRELIMINARY/fork)** · Decode December: Online Preliminary Hackathon, Team ID `DD-2026-FB41B345`
 
-You play as **BIT**, a cyan debugger sprite navigating a 2-world digital system (`Boot Sector` → `The Data Grid`) using a **Data Dash**, **Double Jump**, and **One-Way Drop-Through** to shatter corrupted blocks, outsmart original enemies, collect **Cipher Fragments**, and clear stages for an **S-Rank** — plus an optional **AI Sector Generator & ORACLE** with guaranteed offline procedural fallback.
+![Title screen](docs/images/title.png)
 
-## Team JnU_Noobs
+## The story
 
-- Sarkar Sadman Ragib Mugdho
-- Md. Anisur Rahman Zihad
-- Joyanonda Gosh
-- Md. Arifur Rahman
+Every machine on the Grid can change its shape, thanks to a pattern called the Cipher. KILN was the Grid's garbage collector. One night it lost a single line of its own rules, checked the Grid again, and found that *everything* was garbage. It smashed the Cipher and lit the furnaces.
 
----
+A debugger, a signal runner and a dock hauler were near the end of its list. They have three sectors to cross and one missing line to find.
 
-## Added Levels (2 Worlds · 5 Hand-Authored Stages + Infinite AI Sector)
+## Pick a machine
 
-| ID | World | Name | Theme | Highlights |
-| :--- | :---: | :--- | :--- | :--- |
-| `1-1` | 1 | **First Steps** | `meadow` | Reworked opener with `ORACLE` terminal, breakable stash vault (`B`), Checkpoint, 3 Cipher Fragments |
-| `1-2` | 1 | **The Toolkit** | `dusk` | Moving platform, drop-through (`S`/`↓`) shortcuts, aerial `GlitchBug`, breakable cache |
-| `1-3` | 1 | **Overclock Canyon** | `cave` | Vertical one-way relay climb, breakable barriers, moving chasm ferry, `GlitchBug` swarm |
-| `2-1` | 2 | **Neon Bus** | `neon` | Custom neon circuit tiles & skyline, `FirewallSentry` turrets, packet deflection, vertical elevator |
-| `2-2` | 2 | **Core Override** | `glitch` | Corrupted finale combining sentries, glitch bugs, dash gates, double checkpoints, and exit portal |
-| `ai-sector` | 99 | **Infinite Sector (`[G]`)** | `neon` / dynamic | Runtime LLM-generated `56×16` sector validated by `validateLevel()`, with instant offline procedural fallback |
+![Crew select](docs/images/crew.png)
 
----
+| Hero | Folds into | Plays like |
+| :--- | :--- | :--- |
+| **BIT**, debugger | Wheel | All-rounder with the fastest roll |
+| **JUNO**, signal runner | Spinning top | Triple jump, quick on her feet |
+| **TUG**, dock hauler | Drum | Plating absorbs one hit (recharged at checkpoints); rolls through cracked blocks |
 
-## Custom Mechanics, Entities & Bug Fixes
+Each has four paint jobs and their own voice.
 
-### Original Hero & Movement (`BitPlayer`)
-- **Data Dash (`Shift` / `X` / `K`):** Horizontal burst with gravity suspended, cyan afterimage trail, mid-air charge refilled on ground/stomp/spring, shatters `BreakableBlock` (`B`) barriers, slices enemies (`+50` dash bonus), and deflects live `Packet` projectiles (`+25`).
-- **Double Jump:** Mid-air boost with particle ring and WebAudio chirp (`tryAirJump()`).
-- **One-Way Drop-Through (`S` / `ArrowDown`):** Drop cleanly through `=` one-way platforms (`isDroppingThrough()`).
-- **Game Feel & Juice:** Squash-and-stretch on jump/land/spring, `32–35ms` impact hitstop, camera shake, and floating score popups.
+## Difficulty
 
-### Original Entities & Enemies
-- **`BreakableBlock` (`B`):** Corrupted magenta barrier tile that blocks normal movement and shatters with debris particles on dash.
-- **`Fragment` (`fragment`):** 3 hidden Cipher Fragments per stage (`+100` pts), tracked in HUD & required for **S-Rank**.
-- **`Checkpoint` (`checkpoint`):** Terminal beacons that bank collected coins/fragments/defeated enemies and update respawn point.
-- **`GlitchBug` (`enemy.bug`):** Animated 2-frame winged flyer patrolling horizontally along a sine wave.
-- **`FirewallSentry` (`enemy.sentry`) & `Packet`:** Armored turret that telegraphs with a flash and fires horizontal red `Packet` projectiles.
-- **`ORACLE` (`npc.oracle`):** Retro green-CRT terminal NPC delivering stage lore and live AI-rewritten tips.
-
-### Starter Bug Fixes & UX Improvements
-- **Fixed `InputManager` Key Swallowing:** Removed premature `event.preventDefault()` on window listeners so Phaser menu shortcuts (`Space`, `Arrows`, `WASD`) work reliably across every scene.
-- **Fixed Score-Farming Exploit:** `GameState` now snapshots progress at level start and checkpoints, rolling back unbanked score/coins on death or `R` / Pause restart.
-- **Fixed Level Select Layout Overflow:** Upgraded `LevelSelectScene` to a responsive 2-row grid (`World 1` + `World 2` + `Infinite Sector [G]`) with rank/time/fragment badges and full `WASD`/Arrow navigation.
-- **Fixed `Walker` Ledge-Spin Bug:** Switched ledge detection to `LevelManager.isGroundAt()` so walkers patrol cleanly over one-way and breakable tiles.
-- **Fixed Final-Life Race Condition & Multi-Goal Order:** Lethal final-life hits lock input immediately and emit `game:over`; `LevelManager` keeps the first goal, matching `validateLevel()`.
-- **Full Keyboard Menu Navigation & Rank Grading:** Added `↑`/`↓`/`W`/`S` button focus to `PauseScene` and `ResultScene`, live timer, and `S`/`A`/`B`/`C` rank grading.
-
----
+| | Lives | Machines | KILN | Score |
+| :--- | :---: | :--- | :---: | :---: |
+| **Easy** | 5 | Slower; checkpoints repair a life | 4 hits | ×0.5 |
+| **Medium** | 3 | As designed | 6 hits | ×1 |
+| **Hard** | 2 | Faster, shorter safe windows | 8 hits | ×2 |
 
 ## Controls
 
 | Action | Keys |
 | :--- | :--- |
-| Move | `A` / `D` or `←` / `→` |
-| Jump / Double Jump | `Space`, `W`, `Z`, or `↑` |
-| Data Dash (Shatter / Deflect) | `Shift`, `X`, or `K` |
-| Drop Through One-Way Platform | `S` or `↓` |
-| Pause / Resume | `Esc` or `P` |
-| Restart Level | `R` |
-| Toggle Audio Mute | `M` |
-| Unlock All Campaign Levels (Judge Shortcut) | `U` *(on Level Select)* |
-| Generate Infinite AI / Procedural Sector | `G` *(on Level Select)* |
-| Live Physics Tuning Panel | `~` *(backtick)* |
-| Erase Saved Progress | `R` twice *(on Title screen)* |
+| Move | `A` `D` or `←` `→` |
+| Jump, then jump again in the air | `Space`, `W`, `Z` or `↑` |
+| Dash | `Shift`, `X` or `K` |
+| **Fold / unfold** | `C`, `F` or `L` |
+| Drop through a girder | `S` or `↓` |
+| Pause · Restart | `Esc` or `P` · `R` |
+| Sound · Voices | `M` · `V` |
+| Difficulty · Machine · Infinite sector *(level select)* | `T` · `H` · `G` |
+| Unlock every level, for judges *(level select)* | `U` |
+| Live physics tuning | `~` |
+| Erase saved progress *(title)* | `R` twice |
 
-Touch devices automatically display on-screen `◀`, `▶`, `▼`, `⚡` (Dash), and `⤒` (Jump) buttons.
+Touch devices get on-screen buttons, including one for folding.
 
----
+## Levels
 
-## Optional AI Bonus Track & Offline Fallback (`+15%`)
+| ID | Name | What is new |
+| :--- | :--- | :--- |
+| `1-1` | First Steps | Folding under a duct, cracked blocks |
+| `1-2` | The Toolkit | Drop-through girders, Cinder Kites |
+| `1-3` | Overclock Canyon | Relay tower, lift over the chasm, first Stowaway |
+| `2-1` | Neon Bus | Rivet Turrets, arc gate |
+| `2-2` | Core Override | Dash gates, Pincer |
+| `3-1` | Press Floor | Stamping presses, conveyors, slag, a wall you must roll under |
+| `3-2` | Slag Run | Island hopping, roll tunnels, arc chamber |
+| `3-3` | The Last Door | KILN |
+| `G` | Infinite Sector | Generated by a model, or offline by code |
 
-1. **Dynamic `ORACLE` Dialogue & Adaptive Hints (`src/ai/oracle.ts`):** When an OpenAI-compatible `/v1` or `FreeLLMAPI` gateway is running (via `.env.local`), `ORACLE` terminals asynchronously rewrite their dialogue to react to the current stage, theme, and death count, and offer context-aware tips after repeated deaths.
-2. **AI Infinite Sector Generator (`src/ai/sectorGenerator.ts`):** Selecting **Infinite Sector (`G`)** on Level Select asks the model for a `56×16` `LevelDef` JSON, validates it with `validateLevel()`, retries once if malformed, and registers it dynamically via `registerLevel()`.
-3. **Guaranteed Offline Fallback:** With no `.env.local` or with the AI server switched off, `ORACLE` uses curated stage dialogue/hints and `generateAiSector()` falls back in `<1ms` to `buildProceduralSector()` — deterministic, zero-error, and playable end-to-end with zero stalls or crashes.
+## Custom mechanics, enemies and hazards
 
----
+![The KILN fight](docs/images/kiln.png)
 
-## Art & Audio Credits
+- **Fold:** swaps to a smaller hitbox and a faster, coasting movement model. Ram enemies at speed. Jump in mid-air to unfold and double-jump in one move. You cannot stand up where there is no headroom.
+- **Data Dash:** breaks cracked blocks, knocks rivets away, passes through arcs.
+- **Slagling:** walks its beat. **Cinder Kite:** glides in waves. **Rivet Turret:** glows, then fires.
+- **Stowaway:** a scrap crate that unfolds when you walk past. The eye-slit gives it away.
+- **Pincer:** armoured in front. Bait it into a wall, or land on its back.
+- **Press, arc gate, conveyor, slag, low duct:** all timed or signposted, all scaled by difficulty.
+- **KILN:** a three-phase boss. It can only be hurt after a slam, while the furnace door is open.
+- **Presentation:** story panels, mission loading screens with threat files, folding-steel transitions, 47 voiced lines with subtitles, seven-song original soundtrack.
 
-- **Visuals & Pixel Art:** 100% original procedural Canvas 2D sprites, tilesets (`grass`, `circuit`, `corrupt`), parallax horizons, and particle textures generated at runtime in `src/core/textures.ts` and `src/core/background.ts` (zero external third-party sprite dependencies).
-- **Audio & Music:** 100% original zero-asset Web Audio API synthesizer and 4-track chiptune step sequencer (`title`, `boot`, `grid`, `core`) implemented in `src/core/audio.ts`.
+### Bugs fixed along the way
 
----
+- **Jumps died against tall walls.** Walls are one body per row, and every seam between rows acted as a ceiling. Side contact is now resolved sideways (`LevelManager.resolveSideContact`).
+- **Squash-and-stretch resized the hitbox**, pushing the hero into walls. It is now purely visual.
+- **Springs floated in mid-air** in three levels, and **ground enemies walked through spikes**. Both fixed, and the first is now covered by a test.
+- **Music kept playing with the window minimised.** Sound now stops and the game pauses whenever you leave the window.
+- Earlier starter fixes remain: menu keys being swallowed, score farming by restarting, walkers spinning on ledges, and the final-life race.
 
-## Quickstart & Verification
+## AI features and offline behaviour
+
+- **ORACLE** can rewrite its lines and give tips after repeated deaths, through any OpenAI-compatible `/v1` endpoint set in `.env.local`.
+- **Infinite Sector** asks the model for a level, validates it with `validateLevel()`, and retries once.
+- **With no AI server, nothing breaks and nothing waits.** ORACLE uses its written lines, and sectors come from `buildProceduralSector()`.
+
+## Run it yourself
+
+Needs Node 22.12 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-On Windows PowerShell, use `npm.cmd` if script execution is restricted:
+`npm run check` runs the naming rule, key scan, level validation, type check, unit tests and build. `npm run test:e2e` plays through the menus in a real browser. On Windows PowerShell, use `npm.cmd` if scripts are blocked.
 
-```powershell
-npm.cmd run check
-```
+## Take it apart
 
-`npm run check` verifies the `Decodify` naming rule, scans `src/` for hardcoded keys, validates all 5 levels (`npm run validate`), type-checks (`tsc --noEmit`), runs all Vitest unit tests (`npm test`), and builds the static production bundle into `dist/` (`npm run build`).
+Please do. Every level is a JSON file, every robot is a short function, and every line of dialogue is in one file. [CONTRIBUTING.md](CONTRIBUTING.md) has five things you can change in ten minutes. Fork it, break something, fix it, and send a pull request.
+
+## Contact
+
+**Md. Anisur Rahman Zihad**, CSE, Jagannath University, Dhaka
+[b220305012@cse.jnu.ac.bd](mailto:b220305012@cse.jnu.ac.bd) · [github.com/zihad501501](https://github.com/zihad501501)
+
+## Credits
+
+**Team JnU_Noobs:** Sarkar Sadman Ragib Mugdho, Md. Anisur Rahman Zihad, Joyanonda Gosh, Md. Arifur Rahman
+
+- **Characters, art, music and story:** original to this game. Sprites are drawn in code (`src/core/robotArt.ts`, `src/core/textures.ts`). Music and effects are synthesised live (`src/core/music.ts`, `src/core/audio.ts`).
+- **Voices:** generated with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and processed with FFmpeg (`scripts/make-voices.py`).
+- **Built with:** [Phaser 3](https://phaser.io) (MIT), TypeScript, Vite, and the Decodify starter kit.
+- **Made with the help of** Claude (Anthropic).
+- **Inspiration:** transforming-robot stories, including Transformers, which is a trademark of Hasbro and TOMY. This student game is not affiliated with or endorsed by them, and uses none of their characters, art or music.

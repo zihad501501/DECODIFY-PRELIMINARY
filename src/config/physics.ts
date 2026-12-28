@@ -53,6 +53,13 @@ export const TUNING = {
   dashMs: 165,
   /** Minimum time between dashes, ms. One air dash refills on landing. */
   dashCooldownMs: 300,
+
+  /** Top speed while folded into a wheel, px/s. */
+  rollSpeed: 410,
+  /** Acceleration while folded, px/s². */
+  rollAccel: 1300,
+  /** How quickly the wheel slows when no direction is held, px/s². Low = coasts. */
+  rollDecel: 620,
 };
 
 export type TuningKey = keyof typeof TUNING;
@@ -92,6 +99,9 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   dashSpeed: { label: 'dash speed', step: 20, min: 200, max: 1200 },
   dashMs: { label: 'dash time (ms)', step: 5, min: 60, max: 400 },
   dashCooldownMs: { label: 'dash cooldown (ms)', step: 20, min: 0, max: 1500 },
+  rollSpeed: { label: 'wheel speed', step: 10, min: 200, max: 800 },
+  rollAccel: { label: 'wheel accel', step: 100, min: 200, max: 4000 },
+  rollDecel: { label: 'wheel coast', step: 20, min: 100, max: 3000 },
 };
 
 export const TUNING_KEYS = Object.keys(TUNING_META) as TuningKey[];
