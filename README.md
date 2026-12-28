@@ -2,6 +2,8 @@
 
 **Decodify** is an expanded, polished 2D cyber-platformer built on the Phaser 3 + TypeScript + Vite starter for the **Decode December: Online Preliminary Hackathon** (`Team ID: DD-2026-FB41B345`).
 
+**Play Live:** https://zihad501501.github.io/Decodify/
+
 You play as **BIT**, a cyan debugger sprite navigating a 2-world digital system (`Boot Sector` → `The Data Grid`) using a **Data Dash**, **Double Jump**, and **One-Way Drop-Through** to shatter corrupted blocks, outsmart original enemies, collect **Cipher Fragments**, and clear stages for an **S-Rank** — plus an optional **AI Sector Generator & ORACLE** with guaranteed offline procedural fallback.
 
 ## Team JnU_Noobs
