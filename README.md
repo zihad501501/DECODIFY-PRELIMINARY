@@ -2,7 +2,7 @@
 
 A 2D platformer about three small robots who can fold, and a furnace that decided everything was garbage.
 
-**[Play it live](https://zihad501501.github.io/Decodify/)** · **[Fork it](https://github.com/zihad501501/Decodify/fork)** · Decode December: Online Preliminary Hackathon, Team ID `DD-2026-FB41B345`
+**[Play it live](https://zihad501501.github.io/DECODIFY-PRELIMINARY/)** · **[Fork it](https://github.com/zihad501501/DECODIFY-PRELIMINARY/fork)** · Decode December: Online Preliminary Hackathon, Team ID `DD-2026-FB41B345`
 
 ![Title screen](docs/images/title.png)
 

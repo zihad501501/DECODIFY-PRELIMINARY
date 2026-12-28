@@ -4,9 +4,9 @@ export const CONTACT = {
   role: 'CSE, Jagannath University, Dhaka',
   email: 'b220305012@cse.jnu.ac.bd',
   github: 'https://github.com/zihad501501',
-  repo: 'https://github.com/zihad501501/Decodify',
-  fork: 'https://github.com/zihad501501/Decodify/fork',
-  play: 'https://zihad501501.github.io/Decodify/',
+  repo: 'https://github.com/zihad501501/DECODIFY-PRELIMINARY',
+  fork: 'https://github.com/zihad501501/DECODIFY-PRELIMINARY/fork',
+  play: 'https://zihad501501.github.io/DECODIFY-PRELIMINARY/',
 } as const;
 
 /** Open a link in a new tab. Must be called from a click or key press. */
